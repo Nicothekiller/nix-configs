@@ -2,6 +2,8 @@
 {
   networking.hostName = "nic-on-nixosbtw2";
 
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
   hardware.graphics.enable = true;
   services.xserver.videoDrivers = [
     "modesetting"
