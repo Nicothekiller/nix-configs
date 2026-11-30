@@ -2,6 +2,8 @@
 {
   networking.hostName = "nic-on-nixosbtw";
 
+  environment.systemPackages = [ pkgs.ollama ];
+
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
   hardware.graphics.enable = true;
