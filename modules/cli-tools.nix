@@ -24,6 +24,7 @@
       inputs.autolith.packages.${pkgs.stdenv.hostPlatform.system}.default
       poppler-utils
       openssl
+      nil
     ];
   };
 }
