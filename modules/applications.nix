@@ -8,6 +8,7 @@
       haruna
       vesktop
       inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default
+      zed-editor
     ];
   };
 }
