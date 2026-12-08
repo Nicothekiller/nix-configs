@@ -5,6 +5,7 @@
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:denful/import-tree";
     autolith.url = "github:lambda-symbolics/autolith/v0.74.1";
+    luciole.url = "github:noctalia-dev/luciole/cachix";
 
     helium = {
       url = "github:oxcl/nix-flake-helium-browser";

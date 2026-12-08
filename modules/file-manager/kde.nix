@@ -15,26 +15,6 @@
       </Menu>
     '';
 
-    xdg.configFile."dolphinrc".text = ''
-      MenuBar=Disabled
-
-      [General]
-      Version=202
-
-      [KFileDialog Settings]
-      Places Icons Auto-resize=false
-      Places Icons Static Size=22
-
-      [MainWindow]
-      MenuBar=Disabled
-
-      [Notification Messages]
-      warnAboutRisksBeforeActingAsAdmin=false
-
-      [UiSettings]
-      ColorScheme=noctalia
-    '';
-
     qt.kde.settings = {
       "kdeglobals".General.TerminalApplication = "kitty";
       "kdeglobals".General.TerminalService = null;

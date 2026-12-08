@@ -1,7 +1,7 @@
 { ... }:
 
 {
-  flake.modules.nixos.hyprland = { pkgs, ... }: {
+  flake.modules.nixos.hyprland = { config, pkgs, ... }: {
     programs.hyprland = {
       enable = true;
       withUWSM = true;
@@ -27,17 +27,19 @@
     xdg.portal = {
       enable = true;
       extraPortals = with pkgs; [
+        config.programs.luciole.package
         xdg-desktop-portal-gtk
         xdg-desktop-portal-hyprland
       ];
-      # Route file choosers to GTK; the Hyprland backend has no chooser
-      # implementation, which breaks Flatpak Firefox/Vesktop dialogs.
       config.common = {
         default = [
           "hyprland"
           "gtk"
         ];
-        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [
+          "luciole"
+          "gtk"
+        ];
       };
       xdgOpenUsePortal = true;
     };

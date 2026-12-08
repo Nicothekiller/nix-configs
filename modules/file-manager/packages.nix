@@ -11,7 +11,6 @@
       kdePackages.breeze
       kdePackages.breeze-gtk
       kdePackages.breeze-icons
-      kdePackages.dolphin
       kdePackages.gwenview
       kdePackages.kio
       kdePackages.kio-admin
