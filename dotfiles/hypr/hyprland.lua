@@ -71,14 +71,21 @@ hl.config({
 	},
 })
 
--- === Monitors (replaces DMS auto outputs: pin native scale) ===
--- Scale comes per-host from HYPR_MONITOR_SCALE (see hosts/*/local-configuration.nix).
-hl.monitor({
-	output = "eDP-1",
-	mode = "preferred",
-	position = "auto",
-	scale = tonumber(os.getenv("HYPR_MONITOR_SCALE")) or 1,
-})
+-- Monitor Manager owns the saved rules. Use the laptop fallback if its file
+-- is missing or cannot be loaded. Unlisted outputs use Hyprland's defaults.
+local configHome = os.getenv("XDG_CONFIG_HOME")
+if not configHome or configHome == "" then
+	configHome = os.getenv("HOME") .. "/.config"
+end
+local hasMonitorConfig = pcall(dofile, configHome .. "/hypr/monitors-plugin.lua")
+if not hasMonitorConfig then
+	hl.monitor({
+		output = "eDP-1",
+		mode = "preferred",
+		position = "auto",
+		scale = tonumber(os.getenv("HYPR_MONITOR_SCALE")) or 1,
+	})
+end
 
 require("binds")
 require("windowrules")
