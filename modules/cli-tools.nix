@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ ... }:
 
 {
   flake.modules.nixos.cli-tools = { pkgs, ... }: {
@@ -24,6 +24,8 @@
       poppler-utils
       openssl
       nil
+      jq
+      yq-go
     ];
   };
 }
