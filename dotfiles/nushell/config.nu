@@ -61,16 +61,16 @@ def krn [str: string] {
 #
 # By default, it opens:
 # - Neovim in the current tab
-# - autolith in another tab (only when -a / --ath is passed)
+# - opencode in another tab (only when -o / --oc is passed)
 # - A tab for commands
 def dev [
-  --ath (-a) # Include an autolith tab
+  --oc (-o) # Include an opencode tab
   --nix-shell (-n) # Run nix develop as well
 ] {
   if not $nix_shell {
     kitten @ set-tab-title nvim
-    if $ath {
-      kitten @ launch --type=tab --title=autolith --cwd=current -- nu -e autolith
+    if $oc {
+      kitten @ launch --type=tab --title=opencode --cwd=current -- opencode
     }
     kitten @ launch --type=tab --title=commands --cwd=current
     kitten @ send-text "nvim\n"
@@ -78,8 +78,8 @@ def dev [
     print $"(ansi green)Adding nix dependencies to cache...(ansi reset)"
     nix develop -c echo done
     kitten @ set-tab-title nvim
-    if $ath {
-      kitten @ launch --type=tab --title=autolith --cwd=current -- nix develop -c -- nu -e autolith
+    if $oc {
+      kitten @ launch --type=tab --title=opencode --cwd=current -- nix develop -c -- opencode
     }
     kitten @ launch --type=tab --title=commands --cwd=current -- nix develop -c nu
     kitten @ send-text "nix develop -c -- nu -e nvim\n"

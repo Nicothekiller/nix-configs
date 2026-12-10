@@ -21,6 +21,8 @@
   fileSystems."/boot" =
     { device = "/dev/disk/by-uuid/606B-AFC0";
       fsType = "vfat";
+      # fmask/dmask values come from nixos-generate-config and differ
+      # between hosts on purpose.
       options = [ "fmask=0022" "dmask=0022" ];
     };
 

@@ -19,12 +19,14 @@
     "modesetting"
     "nvidia"
   ];
+  # The default hardware.nvidia.package tracks the stable driver, not latest.
   hardware.nvidia.open = true;
   hardware.nvidia.modesetting.enable = true;
   hardware.nvidia.powerManagement.enable = true;
   # PRIME offload: Intel drives the laptop panel, NVIDIA renders on
   # demand. allowExternalGpu enables reverse PRIME so the HDMI port
   # wired to the dGPU keeps working.
+  # Bus IDs are host-specific by design and stable across reboots.
   hardware.nvidia.prime = {
     offload.enable = true;
     offload.enableOffloadCmd = true;
@@ -41,6 +43,9 @@
 
   home-manager.users.nic.home.sessionVariables = {
     HYPR_MONITOR_SCALE = "1.25";
+    # GBM_BACKEND and WLR_NO_HARDWARE_CURSORS without
+    # nvidia-vaapi-driver are intentional: HDMI is wired to the dGPU
+    # and Intel handles decode.
     WLR_NO_HARDWARE_CURSORS = "1";
     GBM_BACKEND = "nvidia-drm";
     # Intel video decode to match intel-media-driver above.

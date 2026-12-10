@@ -17,6 +17,8 @@
           "nix-command"
           "flakes"
         ];
+        # These append to the official cache.nixos.org; they do not
+        # replace it.
         substituters = [
           "https://yuuhikaze.cachix.org"
           "https://noctalia.cachix.org"

@@ -1,6 +1,8 @@
 { inputs, self, ... }:
 
 let
+  # Every shared module applies to every host. Per-host differences go in
+  # hosts/<hostname>/local-configuration.nix only.
   sharedModules = builtins.attrValues self.modules.nixos;
 in
 {
