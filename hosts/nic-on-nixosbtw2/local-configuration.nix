@@ -2,8 +2,6 @@
 {
   networking.hostName = "nic-on-nixosbtw2";
 
-  environment.systemPackages = [ pkgs.ollama-cuda ];
-
   nixpkgs.config.cudaSupport = true;
   nix.settings = {
     substituters = [ "https://cache.nixos-cuda.org" ];
