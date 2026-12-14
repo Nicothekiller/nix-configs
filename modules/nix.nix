@@ -40,5 +40,8 @@
       clean.enable = true;
       clean.extraArgs = "--keep-since 4d --keep 5";
     };
+    # Delay catch-up runs of the persistent weekly timer so nh-clean does
+    # not compete for disk I/O immediately during boot.
+    systemd.timers.nh-clean.timerConfig.RandomizedDelaySec = "15m";
   };
 }
