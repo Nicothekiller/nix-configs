@@ -26,6 +26,7 @@
       nil
       jq
       yq-go
+      antigravity-cli
     ];
   };
 }
