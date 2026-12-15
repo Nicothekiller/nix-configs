@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ ... }:
 
 {
-  flake.modules.nixos.file-manager = {
-    imports = [ inputs.luciole.nixosModules.default ];
-
-    programs.luciole.enable = true;
-    services.gvfs.enable = true;
-  };
+  flake.modules.nixos.file-manager =
+    { pkgs, ... }:
+    {
+      environment.systemPackages = [ pkgs.luciole ];
+      services.gvfs.enable = true;
+    };
 }

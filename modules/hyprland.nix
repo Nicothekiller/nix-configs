@@ -1,7 +1,7 @@
 { ... }:
 
 {
-  flake.modules.nixos.hyprland = { config, pkgs, ... }: {
+  flake.modules.nixos.hyprland = { pkgs, ... }: {
     programs.hyprland = {
       enable = true;
       withUWSM = true;
@@ -27,7 +27,7 @@
     xdg.portal = {
       enable = true;
       extraPortals = with pkgs; [
-        config.programs.luciole.package
+        luciole
         xdg-desktop-portal-gtk
         xdg-desktop-portal-hyprland
       ];

@@ -19,13 +19,9 @@
         ];
         # These append to the official cache.nixos.org; they do not
         # replace it.
-        substituters = [
-          "https://yuuhikaze.cachix.org"
-          "https://noctalia.cachix.org"
-        ];
+        substituters = [ "https://yuuhikaze.cachix.org" ];
         trusted-public-keys = [
           "yuuhikaze.cachix.org-1:AtGF4hsoNZahll0Ew3U8fH1CpzKl+OJFPM1tw9qNsYo="
-          "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         ];
         trusted-users = [
           "root"
