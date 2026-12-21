@@ -27,7 +27,6 @@
       jq
       yq-go
       antigravity-cli
-      omp
     ];
   };
 }
