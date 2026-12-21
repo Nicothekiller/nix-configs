@@ -5,6 +5,7 @@
     home.sessionVariables = {
       EDITOR = "nvim";
       VISUAL = "nvim";
+      TERMINAL = "tern";
       CC = "clang";
       CXX = "clang++";
     };

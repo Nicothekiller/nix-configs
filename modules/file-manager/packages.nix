@@ -16,7 +16,6 @@
       kdePackages.kio-admin
       kdePackages.kio-extras
       kdePackages.kio-fuse
-      kdePackages.konsole
       kdePackages.kcalc
       kdePackages.okular
     ];

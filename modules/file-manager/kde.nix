@@ -16,7 +16,7 @@
     '';
 
     qt.kde.settings = {
-      "kdeglobals".General.TerminalApplication = "kitty";
+      "kdeglobals".General.TerminalApplication = "tern";
       "kdeglobals".General.TerminalService = null;
       "kdeglobals".UiSettings.ColorScheme = "noctalia";
       "kdeglobals".Icons.Theme = "breeze-dark";
