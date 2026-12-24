@@ -96,7 +96,7 @@ ShellPopup {
                         Text {
                             anchors.centerIn: parent
                             text: modelData.key
-                            font.family: Theme.fontMono
+                            font.family: Theme.fontSans
                             font.pixelSize: 9
                             color: Theme.textDim
                         }

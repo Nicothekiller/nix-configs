@@ -32,7 +32,7 @@ ShellPopup {
 
             Text {
                 text: SystemState.audioPercent + "%"
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 12
                 color: root.muted ? Theme.danger : Theme.accent
             }
@@ -61,7 +61,6 @@ ShellPopup {
             ActionChip {
                 Layout.fillWidth: true
                 text: root.muted ? "Unmute" : "Mute"
-                mono: true
                 variant: root.muted ? "danger" : "default"
                 active: root.muted
                 onClicked: {
@@ -73,7 +72,6 @@ ShellPopup {
             ActionChip {
                 Layout.fillWidth: true
                 text: "Mixer"
-                mono: true
                 onClicked: {
                     Quickshell.execDetached(["pavucontrol"]);
                     ShellState.closeAll();

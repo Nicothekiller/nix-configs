@@ -79,7 +79,6 @@ ShellPopup {
             ActionChip {
                 visible: root.adapter !== null
                 text: root.adapter && root.adapter.enabled ? "On" : "Off"
-                mono: true
                 fontSize: 10
                 chipHeight: 24
                 active: root.adapter && root.adapter.enabled
@@ -172,7 +171,7 @@ ShellPopup {
                                 }
                                 return modelData.paired ? "Paired" : "Available";
                             }
-                            font.family: Theme.fontMono
+                            font.family: Theme.fontSans
                             font.pixelSize: 10
                             color: modelData.connected ? Theme.ok : Theme.textMuted
                         }
@@ -180,7 +179,6 @@ ShellPopup {
 
                     ActionChip {
                         text: modelData.connected ? "Disconnect" : (modelData.paired ? "Connect" : "Pair")
-                        mono: true
                         fontSize: 10
                         chipHeight: 24
                         mutedText: modelData.connected
@@ -212,7 +210,6 @@ ShellPopup {
                 visible: root.adapter && root.adapter.enabled
                 Layout.fillWidth: true
                 text: root.adapter && root.adapter.discovering ? "Stop Scan" : "Scan"
-                mono: true
                 active: root.adapter && root.adapter.discovering
                 mutedText: !(root.adapter && root.adapter.discovering)
                 onClicked: {
@@ -224,7 +221,6 @@ ShellPopup {
             ActionChip {
                 Layout.fillWidth: true
                 text: "Bluetooth App"
-                mono: true
                 onClicked: {
                     Quickshell.execDetached(["overskride"]);
                     ShellState.closeAll();

@@ -172,7 +172,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData.id
-                                font.family: Theme.fontMono
+                                font.family: Theme.fontSans
                                 font.pixelSize: 11
                                 font.bold: isFocused
                                 color: isFocused ? Theme.accentText : Theme.textMuted
@@ -214,7 +214,7 @@ PanelWindow {
 
                 Text {
                     text: Qt.formatDateTime(SystemState.clockDate, "ddd MMM d  HH:mm")
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 12
                     font.weight: Font.Medium
                     color: ShellState.activePopup === "clock" ? Theme.accent : Theme.text
@@ -405,7 +405,7 @@ PanelWindow {
                     Text {
                         visible: NotificationService.unreadCount > 0
                         text: NotificationService.unreadCount > 9 ? "9+" : NotificationService.unreadCount
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 10
                         font.bold: true
                         color: Theme.accent
@@ -494,7 +494,7 @@ PanelWindow {
 
                     Text {
                         text: SystemState.audioPercent + "%"
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 11
                         color: SystemState.audioMuted ? Theme.textDim : Theme.textMuted
                         anchors.verticalCenter: parent.verticalCenter
@@ -577,7 +577,7 @@ PanelWindow {
                     Text {
                         visible: SystemState.hasBattery
                         text: SystemState.batPercent + "%"
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 11
                         color: SystemState.batPercent <= 15 && !SystemState.batCharging && !SystemState.batPlugged
                             ? Theme.danger

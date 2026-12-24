@@ -68,7 +68,7 @@ ShellPopup {
                 Text {
                     visible: TrayService.currentMenu === null
                     text: SystemTray.items.values.length + ""
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 11
                     color: Theme.textDim
                 }

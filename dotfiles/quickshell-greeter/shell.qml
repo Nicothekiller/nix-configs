@@ -118,7 +118,7 @@ ShellRoot {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Qt.formatDateTime(clock.date, "HH:mm")
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: "Inter"
                         font.pixelSize: 56
                         font.weight: Font.Light
                         color: "#e6e8f0"
@@ -127,7 +127,7 @@ ShellRoot {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
-                        font.family: "Noto Sans"
+                        font.family: "Inter"
                         font.pixelSize: 14
                         color: "#a6adc8"
                     }
@@ -177,7 +177,7 @@ ShellRoot {
                                     Layout.fillWidth: true
                                     text: "nic"
                                     color: "#e6e8f0"
-                                    font.family: "Noto Sans"
+                                    font.family: "Inter"
                                     font.pixelSize: 13
                                     selectByMouse: true
                                     enabled: !root.authenticating
@@ -212,7 +212,7 @@ ShellRoot {
                                     id: passInput
                                     Layout.fillWidth: true
                                     color: "#e6e8f0"
-                                    font.family: "Noto Sans"
+                                    font.family: "Inter"
                                     font.pixelSize: 13
                                     echoMode: TextInput.Password
                                     passwordCharacter: "•"
@@ -228,7 +228,7 @@ ShellRoot {
                                         visible: passInput.text.length === 0
                                         text: "Password"
                                         color: "#64697d"
-                                        font.family: "Noto Sans"
+                                        font.family: "Inter"
                                         font.pixelSize: 13
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
@@ -254,7 +254,7 @@ ShellRoot {
                             text: root.errorText
                             wrapMode: Text.Wrap
                             horizontalAlignment: Text.AlignHCenter
-                            font.family: "Noto Sans"
+                            font.family: "Inter"
                             font.pixelSize: 11
                             color: "#f38ba8"
                         }
@@ -271,7 +271,7 @@ ShellRoot {
                             Text {
                                 anchors.centerIn: parent
                                 text: root.authenticating ? "Signing in..." : "Sign In"
-                                font.family: "Noto Sans"
+                                font.family: "Inter"
                                 font.pixelSize: 13
                                 font.bold: true
                                 color: "#111116"
@@ -326,7 +326,7 @@ ShellRoot {
 
                             Text {
                                 text: modelData.label
-                                font.family: "Noto Sans"
+                                font.family: "Inter"
                                 font.pixelSize: 11
                                 color: "#a6adc8"
                             }

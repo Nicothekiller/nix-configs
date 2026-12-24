@@ -79,7 +79,6 @@ Flickable {
                     delegate: ActionChip {
                         required property string modelData
                         text: modelData
-                        mono: true
                         active: inspectorCol.d && inspectorCol.d.mirror === modelData
                         mutedText: !(inspectorCol.d && inspectorCol.d.mirror === modelData)
                         onClicked: {
@@ -139,7 +138,7 @@ Flickable {
                         Text {
                             Layout.fillWidth: true
                             text: inspectorCol.d ? inspectorCol.d.mode : "preferred"
-                            font.family: Theme.fontMono
+                            font.family: Theme.fontSans
                             font.pixelSize: 11
                             color: Theme.text
                             elide: Text.ElideRight
@@ -181,7 +180,6 @@ Flickable {
                         delegate: ActionChip {
                             required property real modelData
                             text: modelData + "×"
-                            mono: true
                             chipHeight: 30
                             implicitWidth: 42
                             active: inspectorCol.d && Math.abs(inspectorCol.d.scale - modelData) < 0.01
@@ -194,7 +192,6 @@ Flickable {
 
                     ActionChip {
                         text: "−"
-                        mono: true
                         fontSize: 13
                         chipHeight: 30
                         implicitWidth: 28
@@ -208,7 +205,6 @@ Flickable {
 
                     ActionChip {
                         text: "+"
-                        mono: true
                         fontSize: 13
                         chipHeight: 30
                         implicitWidth: 28
@@ -256,7 +252,7 @@ Flickable {
                         anchors.left: parent.left
                         anchors.leftMargin: 10
                         text: modelData
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 11
                         color: isCur ? Theme.accent : Theme.text
                     }
@@ -306,7 +302,6 @@ Flickable {
                         delegate: ActionChip {
                             required property var modelData
                             text: modelData.lbl
-                            mono: true
                             implicitWidth: 42
                             active: inspectorCol.d && (inspectorCol.d.transform % 4) === modelData.val
                             onClicked: {
@@ -389,7 +384,7 @@ Flickable {
 
                                 Text {
                                     text: modelData.label
-                                    font.family: Theme.fontMono
+                                    font.family: Theme.fontSans
                                     font.pixelSize: 10
                                     font.bold: true
                                     color: coordInput.activeFocus ? Theme.accent : Theme.textDim
@@ -399,7 +394,7 @@ Flickable {
                                     id: coordInput
                                     Layout.fillWidth: true
                                     verticalAlignment: Text.AlignVCenter
-                                    font.family: Theme.fontMono
+                                    font.family: Theme.fontSans
                                     font.pixelSize: 11
                                     color: Theme.text
                                     selectByMouse: true

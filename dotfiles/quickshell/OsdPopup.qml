@@ -89,7 +89,7 @@ PanelWindow {
                     Text {
                         visible: OsdService.valueText.length > 0
                         text: OsdService.valueText
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 11
                         font.bold: true
                         color: root.toneColor

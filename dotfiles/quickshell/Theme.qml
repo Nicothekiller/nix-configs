@@ -27,7 +27,7 @@ Scope {
     property color danger: "#f38ba8"
     property color dangerBg: "#28f38ba8"
 
-    readonly property string fontSans: "Noto Sans"
+    readonly property string fontSans: "Inter"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
 
     readonly property int barHeight: 38

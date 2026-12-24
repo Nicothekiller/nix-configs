@@ -196,7 +196,7 @@ Rectangle {
             id: dragHudText
             anchors.centerIn: parent
             text: canvasStage.draggingName + "  (" + Math.round(canvasStage.dragLogX) + ", " + Math.round(canvasStage.dragLogY) + ")"
-            font.family: Theme.fontMono
+            font.family: Theme.fontSans
             font.pixelSize: 10
             color: Theme.accent
         }
@@ -247,7 +247,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: modelData.name
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 12
                     font.bold: true
                     color: isSelected ? Theme.accent : Theme.text
@@ -259,7 +259,7 @@ Rectangle {
                     elide: Text.ElideRight
                     visible: monTile.height >= 66
                     text: sz.w + "×" + sz.h + " • " + modelData.scale + "×"
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 9
                     color: Theme.textMuted
                 }
@@ -271,7 +271,7 @@ Rectangle {
                     visible: monTile.height >= 84
                     text: "(" + Math.round(logX) + ", " + Math.round(logY) + ")"
                         + (wsCount > 0 ? (" • " + wsCount + " ws") : "")
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 9
                     color: Theme.textDim
                 }
@@ -351,7 +351,6 @@ Rectangle {
             delegate: ActionChip {
                 required property var modelData
                 text: "󰍺 " + modelData.name + " → " + modelData.mirror
-                mono: true
                 fontSize: 10
                 chipHeight: 24
                 active: canvasStage.selectedName === modelData.name
@@ -364,7 +363,6 @@ Rectangle {
             delegate: ActionChip {
                 required property var modelData
                 text: "󰶐 " + modelData.name + " (off)"
-                mono: true
                 fontSize: 10
                 chipHeight: 24
                 variant: "danger"

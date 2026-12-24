@@ -40,7 +40,7 @@ PanelWindow {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.modelData ? root.modelData.name : ""
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 34
                 font.bold: true
                 color: Theme.accent
@@ -51,7 +51,7 @@ PanelWindow {
                 text: root.modelData
                     ? (root.modelData.width + "×" + root.modelData.height)
                     : ""
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 13
                 color: Theme.textMuted
             }

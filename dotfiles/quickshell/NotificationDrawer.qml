@@ -27,7 +27,6 @@ ShellPopup {
 
             ActionChip {
                 text: NotificationService.dnd ? "DND On" : "DND"
-                mono: true
                 fontSize: 10
                 padX: 12
                 chipHeight: 24
@@ -38,7 +37,6 @@ ShellPopup {
 
             ActionChip {
                 text: "Clear"
-                mono: true
                 fontSize: 10
                 padX: 12
                 chipHeight: 24
@@ -91,14 +89,14 @@ ShellPopup {
                                 Layout.fillWidth: true
                                 text: modelData.appName
                                 elide: Text.ElideRight
-                                font.family: Theme.fontMono
+                                font.family: Theme.fontSans
                                 font.pixelSize: 10
                                 color: Theme.accent
                             }
 
                             Text {
                                 text: modelData.timestamp
-                                font.family: Theme.fontMono
+                                font.family: Theme.fontSans
                                 font.pixelSize: 10
                                 color: Theme.textDim
                             }

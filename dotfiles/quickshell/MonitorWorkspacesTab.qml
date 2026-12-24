@@ -77,7 +77,7 @@ Item {
 
                             Text {
                                 text: wsColCard.monName
-                                font.family: Theme.fontMono
+                                font.family: Theme.fontSans
                                 font.pixelSize: 12
                                 font.bold: true
                                 color: modelData.focused ? Theme.accent : Theme.text
@@ -190,7 +190,7 @@ Item {
 
                                     Text {
                                         text: "WS " + wsItem.modelData.name
-                                        font.family: Theme.fontMono
+                                        font.family: Theme.fontSans
                                         font.pixelSize: 11
                                         color: Theme.text
                                         Layout.fillWidth: true
@@ -202,7 +202,6 @@ Item {
                                         delegate: ActionChip {
                                             required property string modelData
                                             text: "→ " + modelData
-                                            mono: true
                                             fontSize: 10
                                             padX: 10
                                             chipHeight: 20
@@ -246,7 +245,7 @@ Item {
 
             Text {
                 text: "WS " + wsTab.dragWsName
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 11
                 font.bold: true
                 color: Theme.text

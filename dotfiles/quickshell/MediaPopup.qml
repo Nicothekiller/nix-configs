@@ -70,7 +70,6 @@ ShellPopup {
                     required property var modelData
                     required property int index
                     text: modelData.identity || ("Player " + (index + 1))
-                    mono: true
                     fontSize: 10
                     chipHeight: 24
                     active: root.activePlayer === modelData
@@ -152,7 +151,7 @@ ShellPopup {
                         id: idLabel
                         anchors.centerIn: parent
                         text: root.activePlayer ? (root.activePlayer.identity || "") : ""
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 9
                         color: Theme.accent
                     }
@@ -224,7 +223,7 @@ ShellPopup {
 
                 Text {
                     text: root.formatTime(root.displayPosition)
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 10
                     color: Theme.textDim
                 }
@@ -233,7 +232,7 @@ ShellPopup {
 
                 Text {
                     text: root.activePlayer ? root.formatTime(root.activePlayer.length) : "0:00"
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 10
                     color: Theme.textDim
                 }

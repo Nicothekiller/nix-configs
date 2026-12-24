@@ -4,6 +4,7 @@
   flake.modules.nixos.fonts = { pkgs, ... }: {
     fonts.packages = with pkgs; [
       corefonts
+      inter
       ipafont
       nerd-fonts.jetbrains-mono
       noto-fonts

@@ -26,7 +26,6 @@ ShellPopup {
 
             ActionChip {
                 text: NetworkService.wifiEnabled ? "Wi-Fi On" : "Wi-Fi Off"
-                mono: true
                 fontSize: 10
                 chipHeight: 24
                 active: NetworkService.wifiEnabled
@@ -79,7 +78,7 @@ ShellPopup {
                         text: NetworkService.connected
                             ? (NetworkService.connectionType === "ethernet" ? "Ethernet" : ("Wi-Fi • " + NetworkService.signal + "%"))
                             : (NetworkService.wifiEnabled ? "No active connection" : "Wi-Fi disabled")
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 10
                         color: Theme.textMuted
                     }
@@ -154,7 +153,6 @@ ShellPopup {
             ActionChip {
                 Layout.fillWidth: true
                 text: NetworkService.scanning ? "Scanning..." : "Refresh"
-                mono: true
                 mutedText: true
                 onClicked: {
                     NetworkService.refresh();
@@ -165,7 +163,6 @@ ShellPopup {
             ActionChip {
                 Layout.fillWidth: true
                 text: "Settings"
-                mono: true
                 onClicked: NetworkService.openEditor()
             }
         }

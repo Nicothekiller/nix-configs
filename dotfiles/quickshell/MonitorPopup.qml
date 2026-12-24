@@ -230,7 +230,7 @@ ShellPopup {
 
                 Text {
                     text: root.drafts.length + (root.drafts.length === 1 ? " display" : " displays")
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 11
                     color: Theme.textMuted
                     Layout.leftMargin: 4
@@ -397,7 +397,7 @@ ShellPopup {
                     text: root.selectedDraft
                         ? (root.selectedDraft.name + (root.selectedDraft.description ? ("  •  " + root.selectedDraft.description) : ""))
                         : ""
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 11
                     color: Theme.textMuted
                     elide: Text.ElideRight

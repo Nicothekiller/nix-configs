@@ -100,7 +100,7 @@ Scope {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Qt.formatDateTime(SystemState.clockDate, "HH:mm")
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 56
                         font.weight: Font.Light
                         color: Theme.text

@@ -60,14 +60,14 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: modelData.appName
                             elide: Text.ElideRight
-                            font.family: Theme.fontMono
+                            font.family: Theme.fontSans
                             font.pixelSize: 10
                             color: Theme.accent
                         }
 
                         Text {
                             text: modelData.timestamp
-                            font.family: Theme.fontMono
+                            font.family: Theme.fontSans
                             font.pixelSize: 10
                             color: Theme.textDim
                         }

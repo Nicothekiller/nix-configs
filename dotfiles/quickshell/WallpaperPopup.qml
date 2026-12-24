@@ -26,7 +26,6 @@ ShellPopup {
 
             ActionChip {
                 text: "󰒟 Random"
-                mono: true
                 chipHeight: 24
                 onClicked: WallpaperService.nextRandom()
             }

@@ -137,7 +137,7 @@ ShellPopup {
                 Text {
                     visible: root.filteredEntries.length > 0
                     text: root.filteredEntries.length
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 11
                     color: Theme.textDim
                 }
@@ -145,7 +145,6 @@ ShellPopup {
                 ActionChip {
                     visible: ClipboardService.entries.length > 0
                     text: "Clear"
-                    mono: true
                     fontSize: 10
                     padX: 12
                     chipHeight: 24
@@ -260,7 +259,7 @@ ShellPopup {
                         elide: Text.ElideRight
                         maximumLineCount: 2
                         wrapMode: Text.WrapAnywhere
-                        font.family: modelData.isImage ? Theme.fontMono : Theme.fontSans
+                        font.family: Theme.fontSans
                         font.pixelSize: 12
                         color: modelData.isImage ? Theme.textMuted : Theme.text
                     }
@@ -298,21 +297,21 @@ ShellPopup {
 
             Text {
                 text: "↵ Copy"
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 10
                 color: Theme.textDim
             }
 
             Text {
                 text: "↑↓ Navigate"
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 10
                 color: Theme.textDim
             }
 
             Text {
                 text: "⇧Del Remove"
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 10
                 color: Theme.textDim
             }
@@ -321,7 +320,7 @@ ShellPopup {
 
             Text {
                 text: "Esc Close"
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 10
                 color: Theme.textDim
             }

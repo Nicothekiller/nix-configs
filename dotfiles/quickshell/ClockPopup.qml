@@ -91,7 +91,7 @@ ShellPopup {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: Qt.formatDateTime(clock.date, "HH:mm:ss")
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 28
                 font.weight: Font.Light
                 color: Theme.text
@@ -138,7 +138,6 @@ ShellPopup {
             ActionChip {
                 visible: !root.isCurrentMonth
                 text: "Today"
-                mono: true
                 fontSize: 10
                 padX: 10
                 chipHeight: 24
@@ -170,7 +169,7 @@ ShellPopup {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 10
                     font.bold: true
                     color: Theme.textDim
@@ -190,7 +189,7 @@ ShellPopup {
                     Text {
                         anchors.centerIn: parent
                         text: modelData.day
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 11
                         font.bold: modelData.isToday
                         color: modelData.isToday

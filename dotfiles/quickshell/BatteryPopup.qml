@@ -75,7 +75,7 @@ ShellPopup {
             Text {
                 visible: root.hasBattery
                 text: root.pct + "%"
-                font.family: Theme.fontMono
+                font.family: Theme.fontSans
                 font.pixelSize: 13
                 font.bold: true
                 color: root.statusColor
@@ -129,7 +129,7 @@ ShellPopup {
                     Text {
                         visible: root.bat && root.bat.changeRate >= 0.1
                         text: root.bat.changeRate.toFixed(1) + " W"
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 10
                         color: Theme.textDim
                     }
@@ -139,7 +139,7 @@ ShellPopup {
                     Text {
                         visible: root.bat && root.bat.healthSupported
                         text: "Health " + Math.round(root.bat.healthPercentage) + "%"
-                        font.family: Theme.fontMono
+                        font.family: Theme.fontSans
                         font.pixelSize: 10
                         color: Theme.textDim
                     }
