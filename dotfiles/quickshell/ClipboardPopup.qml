@@ -49,6 +49,11 @@ PanelWindow {
         }
     }
 
+    Component.onCompleted: {
+        ClipboardService.refresh();
+        searchInput.forceActiveFocus();
+    }
+
     onVisibleChanged: {
         if (visible) {
             query = "";

@@ -1,27 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Bluetooth
 
-PanelWindow {
+ShellPopup {
     id: root
 
-    visible: ShellState.activePopup === "bluetooth"
-
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell-popup"
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-
-    color: "transparent"
+    popupId: "bluetooth"
+    placement: "right"
+    cardWidth: 320
+    maxCardHeight: 430
 
     readonly property var adapter: Bluetooth.defaultAdapter
 
@@ -66,285 +54,180 @@ PanelWindow {
         return "󰂯";
     }
 
-    onVisibleChanged: {
-        if (!visible && adapter && adapter.discovering) {
+    Component.onDestruction: {
+        if (adapter && adapter.discovering)
             adapter.discovering = false;
-        }
     }
 
-    Item {
-        anchors.fill: parent
-        focus: root.visible
-        Keys.onEscapePressed: ShellState.closeAll()
+    ColumnLayout {
+        width: parent.width
+        spacing: 10
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: ShellState.closeAll()
+        RowLayout {
+            Layout.fillWidth: true
+
+            Text {
+                text: "Bluetooth"
+                font.family: Theme.fontSans
+                font.pixelSize: 13
+                font.bold: true
+                color: Theme.text
+            }
+
+            Item { Layout.fillWidth: true }
+
+            ActionChip {
+                visible: root.adapter !== null
+                text: root.adapter && root.adapter.enabled ? "On" : "Off"
+                mono: true
+                fontSize: 10
+                chipHeight: 24
+                active: root.adapter && root.adapter.enabled
+                mutedText: !(root.adapter && root.adapter.enabled)
+                onClicked: {
+                    if (root.adapter)
+                        root.adapter.enabled = !root.adapter.enabled;
+                }
+            }
         }
 
         Rectangle {
-            width: 320
-            implicitHeight: Math.min(430, btCol.implicitHeight + 24)
-            anchors.right: parent.right
-            anchors.rightMargin: 10
-            anchors.top: parent.top
-            anchors.topMargin: Theme.barHeight + 8
-            radius: Theme.radiusLg
-            color: Theme.surface
+            visible: !root.adapter || !root.adapter.enabled || root.sortedDevices.length === 0
+            Layout.fillWidth: true
+            implicitHeight: 52
+            radius: Theme.radiusSm
+            color: Theme.surfaceAlt
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.borderSubtle
 
-            MouseArea {
-                anchors.fill: parent
+            Text {
+                anchors.centerIn: parent
+                text: {
+                    if (!root.adapter)
+                        return "No Bluetooth adapter found";
+                    if (!root.adapter.enabled)
+                        return "Bluetooth is disabled";
+                    return root.adapter.discovering ? "Scanning for devices..." : "No devices found";
+                }
+                font.family: Theme.fontSans
+                font.pixelSize: 11
+                color: Theme.textMuted
             }
+        }
 
-            ColumnLayout {
-                id: btCol
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 12
-                spacing: 10
+        ListView {
+            visible: root.adapter && root.adapter.enabled && root.sortedDevices.length > 0
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(250, root.sortedDevices.length * 46)
+            clip: true
+            spacing: 4
+            model: root.sortedDevices
 
-                // Header
+            delegate: Rectangle {
+                required property var modelData
+                width: ListView.view.width
+                height: 42
+                radius: Theme.radiusSm
+                color: modelData.connected
+                    ? Theme.accentBg
+                    : (devArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt)
+                border.width: 1
+                border.color: modelData.connected ? Theme.accent : Theme.borderSubtle
+
                 RowLayout {
-                    Layout.fillWidth: true
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 8
+                    spacing: 8
 
                     Text {
-                        text: "Bluetooth"
-                        font.family: Theme.fontSans
-                        font.pixelSize: 13
-                        font.bold: true
-                        color: Theme.text
+                        text: root.deviceGlyph(modelData.icon)
+                        font.family: Theme.fontMono
+                        font.pixelSize: 15
+                        color: modelData.connected ? Theme.accent : Theme.textMuted
                     }
 
-                    Item { Layout.fillWidth: true }
-
-                    Rectangle {
-                        visible: root.adapter !== null
-                        implicitWidth: powerLabel.implicitWidth + 14
-                        implicitHeight: 24
-                        radius: Theme.radiusSm
-                        color: root.adapter && root.adapter.enabled ? Theme.accentBg : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: root.adapter && root.adapter.enabled ? Theme.accent : Theme.border
-
-                        Text {
-                            id: powerLabel
-                            anchors.centerIn: parent
-                            text: root.adapter && root.adapter.enabled ? "On" : "Off"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 10
-                            color: root.adapter && root.adapter.enabled ? Theme.accent : Theme.textMuted
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (root.adapter)
-                                    root.adapter.enabled = !root.adapter.enabled;
-                            }
-                        }
-                    }
-                }
-
-                // Empty / Off state
-                Rectangle {
-                    visible: !root.adapter || !root.adapter.enabled || root.sortedDevices.length === 0
-                    Layout.fillWidth: true
-                    implicitHeight: 52
-                    radius: Theme.radiusSm
-                    color: Theme.surfaceAlt
-                    border.width: 1
-                    border.color: Theme.borderSubtle
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: {
-                            if (!root.adapter)
-                                return "No Bluetooth adapter found";
-                            if (!root.adapter.enabled)
-                                return "Bluetooth is disabled";
-                            return root.adapter.discovering ? "Scanning for devices..." : "No devices found";
-                        }
-                        font.family: Theme.fontSans
-                        font.pixelSize: 11
-                        color: Theme.textMuted
-                    }
-                }
-
-                // Devices list
-                ListView {
-                    visible: root.adapter && root.adapter.enabled && root.sortedDevices.length > 0
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(250, root.sortedDevices.length * 46)
-                    clip: true
-                    spacing: 4
-                    model: root.sortedDevices
-
-                    delegate: Rectangle {
-                        required property var modelData
-                        width: ListView.view.width
-                        height: 42
-                        radius: Theme.radiusSm
-                        color: modelData.connected
-                            ? Theme.accentBg
-                            : (devArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt)
-                        border.width: 1
-                        border.color: modelData.connected ? Theme.accent : Theme.borderSubtle
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 8
-                            spacing: 8
-
-                            Text {
-                                text: root.deviceGlyph(modelData.icon)
-                                font.family: Theme.fontMono
-                                font.pixelSize: 15
-                                color: modelData.connected ? Theme.accent : Theme.textMuted
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData.name || modelData.deviceName || modelData.address
-                                    elide: Text.ElideRight
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 12
-                                    font.weight: modelData.connected ? Font.Medium : Font.Normal
-                                    color: Theme.text
-                                }
-
-                                Text {
-                                    text: {
-                                        if (modelData.pairing)
-                                            return "Pairing...";
-                                        if (modelData.connected) {
-                                            if (modelData.batteryAvailable)
-                                                return "Connected • " + Math.round(modelData.battery * 100) + "%";
-                                            return "Connected";
-                                        }
-                                        return modelData.paired ? "Paired" : "Available";
-                                    }
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 10
-                                    color: modelData.connected ? Theme.ok : Theme.textMuted
-                                }
-                            }
-
-                            Rectangle {
-                                implicitWidth: actText.implicitWidth + 14
-                                implicitHeight: 24
-                                radius: Theme.radiusSm
-                                color: actArea.containsMouse ? Theme.surfaceHover : Theme.bgSolid
-                                border.width: 1
-                                border.color: Theme.border
-
-                                Text {
-                                    id: actText
-                                    anchors.centerIn: parent
-                                    text: modelData.connected ? "Disconnect" : (modelData.paired ? "Connect" : "Pair")
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 10
-                                    color: modelData.connected ? Theme.textMuted : Theme.text
-                                }
-
-                                MouseArea {
-                                    id: actArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (modelData.connected) {
-                                            modelData.disconnect();
-                                        } else if (modelData.paired) {
-                                            modelData.connect();
-                                        } else {
-                                            modelData.pair();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: devArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            z: -1
-                        }
-                    }
-                }
-
-                // Footer actions
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    Rectangle {
-                        visible: root.adapter && root.adapter.enabled
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        implicitHeight: 28
-                        radius: Theme.radiusSm
-                        color: root.adapter && root.adapter.discovering
-                            ? Theme.accentBg
-                            : (scanArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt)
-                        border.width: 1
-                        border.color: root.adapter && root.adapter.discovering ? Theme.accent : Theme.border
+                        spacing: 1
 
                         Text {
-                            anchors.centerIn: parent
-                            text: root.adapter && root.adapter.discovering ? "Stop Scan" : "Scan"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 11
-                            color: root.adapter && root.adapter.discovering ? Theme.accent : Theme.textMuted
-                        }
-
-                        MouseArea {
-                            id: scanArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (root.adapter)
-                                    root.adapter.discovering = !root.adapter.discovering;
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 28
-                        radius: Theme.radiusSm
-                        color: mgrArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: Theme.border
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "Bluetooth App"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 11
+                            Layout.fillWidth: true
+                            text: modelData.name || modelData.deviceName || modelData.address
+                            elide: Text.ElideRight
+                            font.family: Theme.fontSans
+                            font.pixelSize: 12
+                            font.weight: modelData.connected ? Font.Medium : Font.Normal
                             color: Theme.text
                         }
 
-                        MouseArea {
-                            id: mgrArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                Quickshell.execDetached(["overskride"]);
-                                ShellState.closeAll();
+                        Text {
+                            text: {
+                                if (modelData.pairing)
+                                    return "Pairing...";
+                                if (modelData.connected) {
+                                    return modelData.batteryAvailable
+                                        ? ("Connected • " + Math.round(modelData.battery * 100) + "%")
+                                        : "Connected";
+                                }
+                                return modelData.paired ? "Paired" : "Available";
                             }
+                            font.family: Theme.fontMono
+                            font.pixelSize: 10
+                            color: modelData.connected ? Theme.ok : Theme.textMuted
                         }
                     }
+
+                    ActionChip {
+                        text: modelData.connected ? "Disconnect" : (modelData.paired ? "Connect" : "Pair")
+                        mono: true
+                        fontSize: 10
+                        chipHeight: 24
+                        mutedText: modelData.connected
+                        onClicked: {
+                            if (modelData.connected)
+                                modelData.disconnect();
+                            else if (modelData.paired)
+                                modelData.connect();
+                            else
+                                modelData.pair();
+                        }
+                    }
+                }
+
+                MouseArea {
+                    id: devArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    z: -1
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            ActionChip {
+                visible: root.adapter && root.adapter.enabled
+                Layout.fillWidth: true
+                text: root.adapter && root.adapter.discovering ? "Stop Scan" : "Scan"
+                mono: true
+                active: root.adapter && root.adapter.discovering
+                mutedText: !(root.adapter && root.adapter.discovering)
+                onClicked: {
+                    if (root.adapter)
+                        root.adapter.discovering = !root.adapter.discovering;
+                }
+            }
+
+            ActionChip {
+                Layout.fillWidth: true
+                text: "Bluetooth App"
+                mono: true
+                onClicked: {
+                    Quickshell.execDetached(["overskride"]);
+                    ShellState.closeAll();
                 }
             }
         }

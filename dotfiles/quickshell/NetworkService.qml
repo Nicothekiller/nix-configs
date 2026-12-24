@@ -15,8 +15,8 @@ Scope {
     property bool scanning: false
 
     function refresh() {
-        statusProc.running = false;
-        statusProc.running = true;
+        if (!statusProc.running)
+            statusProc.running = true;
     }
 
     function scanNetworks() {
@@ -44,6 +44,45 @@ Scope {
     function openEditor() {
         Quickshell.execDetached(["nm-connection-editor"]);
         ShellState.closeAll();
+    }
+
+    // Event-driven NetworkManager monitor (replaces aggressive 5s polling)
+    Process {
+        id: nmMonitor
+        command: ["nmcli", "monitor"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                if (line && line.trim().length > 0)
+                    monitorDebounce.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: monitorDebounce
+        interval: 400
+        repeat: false
+        onTriggered: root.refresh()
+    }
+
+    // Low-frequency fallback to keep Wi-Fi signal strength fresh
+    Timer {
+        interval: 30000
+        repeat: true
+        running: true
+        onTriggered: root.refresh()
+    }
+
+    Timer {
+        id: refreshSoon
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            root.refresh();
+            if (ShellState.activePopup === "wifi")
+                root.scanNetworks();
+        }
     }
 
     Process {
@@ -101,11 +140,7 @@ Scope {
 
     Process {
         id: scanProc
-        command: [
-            "sh",
-            "-c",
-            "nmcli -t -f ACTIVE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null"
-        ]
+        command: ["nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"]
         running: false
 
         stdout: StdioCollector {
@@ -139,24 +174,6 @@ Scope {
                 root.networks = list.slice(0, 12);
                 root.scanning = false;
             }
-        }
-    }
-
-    Timer {
-        interval: 5000
-        repeat: true
-        running: true
-        onTriggered: root.refresh()
-    }
-
-    Timer {
-        id: refreshSoon
-        interval: 1500
-        repeat: false
-        onTriggered: {
-            root.refresh();
-            if (ShellState.activePopup === "wifi")
-                root.scanNetworks();
         }
     }
 }

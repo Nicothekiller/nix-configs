@@ -1,35 +1,27 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Wayland
 
-PanelWindow {
+ShellPopup {
     id: root
 
-    visible: ShellState.activePopup === "monitors"
+    popupId: "monitors"
+    placement: "center"
+    cardWidth: 840
+    cardHeight: 640
+    cardPadding: 16
+    dimBackdrop: true
+    exclusiveFocus: true
+    layerNamespace: "quickshell-monitors"
+    handleEscape: false
 
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell-monitors"
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-
-    color: "transparent"
-
-    // Local editable drafts (isolated from live polling so drags/edits are never clobbered)
+    // Editable drafts isolated from live IPC updates
     property var drafts: []
     property string selectedName: ""
     property string activeTab: "display" // "display" | "workspaces"
     property bool modeDropdownOpen: false
     property bool pendingResync: false
 
-    // Live drag state (kept off `drafts` during drag so delegates never rebuild mid-drag)
+    // Live monitor drag state (kept off `drafts` during drag so delegates never rebuild)
     property string draggingName: ""
     property real dragLogX: 0
     property real dragLogY: 0
@@ -46,27 +38,7 @@ PanelWindow {
     property real dragWsX: 0
     property real dragWsY: 0
 
-    function clearWsDrag() {
-        dragWsId = -1;
-        dragWsName = "";
-        dragWsSourceMon = "";
-        dragWsHoverMon = "";
-    }
-
-    function findMonitorColumnAt(modalX, modalY) {
-        const kids = wsRow.children;
-        for (let i = 0; i < kids.length; i++) {
-            const col = kids[i];
-            if (!col || typeof col.monName !== "string" || col.monName.length === 0)
-                continue;
-            const pt = modalCard.mapToItem(col, modalX, modalY);
-            if (pt.x >= 0 && pt.x <= col.width && pt.y >= 0 && pt.y <= col.height)
-                return col.monName;
-        }
-        return "";
-    }
-
-    // Cached viewport transform (frozen while dragging so canvas stays rock-solid)
+    // Cached canvas viewport transform (frozen while dragging)
     property real viewScale: 0.12
     property real viewOffsetX: 0
     property real viewOffsetY: 0
@@ -81,40 +53,33 @@ PanelWindow {
 
     readonly property int enabledDraftCount: {
         let c = 0;
-        for (let i = 0; i < drafts.length; i++) {
-            if (drafts[i].enabled)
-                c++;
-        }
+        for (let i = 0; i < drafts.length; i++)
+            if (drafts[i].enabled) c++;
         return c;
     }
 
-    readonly property var spatialDrafts: {
-        const out = [];
-        for (let i = 0; i < drafts.length; i++) {
-            const d = drafts[i];
-            if (d.enabled && !isEffectiveMirror(d))
-                out.push(d);
-        }
-        return out;
+    readonly property var spatialDrafts: drafts.filter(d => d.enabled && !isEffectiveMirror(d))
+    readonly property var mirroredDrafts: drafts.filter(d => d.enabled && isEffectiveMirror(d))
+    readonly property var disabledDrafts: drafts.filter(d => !d.enabled)
+
+    function clearWsDrag() {
+        dragWsId = -1;
+        dragWsName = "";
+        dragWsSourceMon = "";
+        dragWsHoverMon = "";
     }
 
-    readonly property var mirroredDrafts: {
-        const out = [];
-        for (let i = 0; i < drafts.length; i++) {
-            const d = drafts[i];
-            if (d.enabled && isEffectiveMirror(d))
-                out.push(d);
+    function findMonitorColumnAt(cardX, cardY) {
+        const kids = wsRow.children;
+        for (let i = 0; i < kids.length; i++) {
+            const col = kids[i];
+            if (!col || typeof col.monName !== "string" || col.monName.length === 0)
+                continue;
+            const pt = modalRoot.mapToItem(col, cardX, cardY);
+            if (pt.x >= 0 && pt.x <= col.width && pt.y >= 0 && pt.y <= col.height)
+                return col.monName;
         }
-        return out;
-    }
-
-    readonly property var disabledDrafts: {
-        const out = [];
-        for (let i = 0; i < drafts.length; i++) {
-            if (!drafts[i].enabled)
-                out.push(drafts[i]);
-        }
-        return out;
+        return "";
     }
 
     function isEffectiveMirror(d) {
@@ -153,10 +118,8 @@ PanelWindow {
     function workspaceCountFor(monName) {
         let c = 0;
         const ws = MonitorService.workspaces;
-        for (let i = 0; i < ws.length; i++) {
-            if (ws[i].monitor === monName)
-                c++;
-        }
+        for (let i = 0; i < ws.length; i++)
+            if (ws[i].monitor === monName) c++;
         return c;
     }
 
@@ -164,8 +127,6 @@ PanelWindow {
         return {
             name: mon.name,
             description: mon.description || "",
-            make: mon.make || "",
-            model: mon.model || "",
             width: mon.width || 1920,
             height: mon.height || 1080,
             refreshRate: mon.refreshRate || 60,
@@ -185,75 +146,39 @@ PanelWindow {
 
     function syncDrafts(forceAll) {
         const live = MonitorService.monitors;
-        const existingByName = {};
+        const existing = {};
         for (let i = 0; i < drafts.length; i++)
-            existingByName[drafts[i].name] = drafts[i];
+            existing[drafts[i].name] = drafts[i];
 
         const next = [];
         for (let i = 0; i < live.length; i++) {
             const mon = live[i];
-            if (!forceAll && existingByName[mon.name]) {
-                const prev = existingByName[mon.name];
-                next.push({
-                    name: mon.name,
+            if (!forceAll && existing[mon.name]) {
+                const prev = existing[mon.name];
+                next.push(Object.assign({}, prev, {
                     description: mon.description || "",
-                    make: mon.make || "",
-                    model: mon.model || "",
                     width: mon.width || prev.width,
                     height: mon.height || prev.height,
                     refreshRate: mon.refreshRate || prev.refreshRate,
-                    mode: prev.mode,
                     modes: mon.modes || [],
-                    x: prev.x,
-                    y: prev.y,
-                    scale: prev.scale,
-                    transform: prev.transform,
-                    vrr: prev.vrr,
                     vrrCapable: !!mon.vrrCapable,
-                    enabled: prev.enabled,
-                    focused: !!mon.focused,
-                    mirror: prev.mirror
-                });
+                    focused: !!mon.focused
+                }));
             } else {
                 next.push(makeDraftFromMonitor(mon));
             }
         }
         drafts = next;
 
-        // Keep selectedName valid (prefer focused monitor if unset/gone)
-        let found = false;
-        for (let i = 0; i < next.length; i++) {
-            if (next[i].name === selectedName) {
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
-            selectedName = "";
-            for (let i = 0; i < next.length; i++) {
-                if (next[i].focused) {
-                    selectedName = next[i].name;
-                    break;
-                }
-            }
-            if (!selectedName && next.length > 0)
-                selectedName = next[0].name;
+        if (!next.some(d => d.name === selectedName)) {
+            const foc = next.find(d => d.focused);
+            selectedName = foc ? foc.name : (next.length > 0 ? next[0].name : "");
         }
         recomputeViewport();
     }
 
     function updateDraft(name, patch) {
-        const next = [];
-        for (let i = 0; i < drafts.length; i++) {
-            const d = drafts[i];
-            if (d.name === name) {
-                const copy = Object.assign({}, d, patch);
-                next.push(copy);
-            } else {
-                next.push(d);
-            }
-        }
-        drafts = next;
+        drafts = drafts.map(d => d.name === name ? Object.assign({}, d, patch) : d);
         if (draggingName === "")
             recomputeViewport();
     }
@@ -284,44 +209,23 @@ PanelWindow {
 
         const spanW = Math.max(800, maxX - minX);
         const spanH = Math.max(500, maxY - minY);
-        // Leave generous breathing room so users can drag monitors around each other
-        const padX = Math.max(480, spanW * 0.28);
-        const padY = Math.max(320, spanH * 0.28);
-        const totalW = spanW + padX * 2;
-        const totalH = spanH + padY * 2;
+        const totalW = spanW + Math.max(480, spanW * 0.28) * 2;
+        const totalH = spanH + Math.max(320, spanH * 0.28) * 2;
 
-        const s = Math.min(stageW / totalW, stageH / totalH, 0.22);
-        const cx = (minX + maxX) / 2;
-        const cy = (minY + maxY) / 2;
-
-        viewScale = Math.max(0.04, s);
-        viewOffsetX = stageW / 2 - cx * viewScale;
-        viewOffsetY = stageH / 2 - cy * viewScale;
+        viewScale = Math.max(0.04, Math.min(stageW / totalW, stageH / totalH, 0.22));
+        viewOffsetX = stageW / 2 - ((minX + maxX) / 2) * viewScale;
+        viewOffsetY = stageH / 2 - ((minY + maxY) / 2) * viewScale;
     }
 
-    // Snap dragged monitor magnetically to edges & alignments of other monitors
     function computeSnappedPosition(name, rawX, rawY) {
         const thresh = 18 / Math.max(0.04, viewScale);
-        let myDraft = null;
-        for (let i = 0; i < drafts.length; i++) {
-            if (drafts[i].name === name) {
-                myDraft = drafts[i];
-                break;
-            }
-        }
+        const myDraft = drafts.find(d => d.name === name);
         if (!myDraft)
             return { x: Math.round(rawX), y: Math.round(rawY), sx: false, gx: 0, sy: false, gy: 0 };
 
         const mySz = logicalSize(myDraft);
-        let bestX = rawX;
-        let bestDx = thresh + 1;
-        let gx = 0;
-        let sx = false;
-
-        let bestY = rawY;
-        let bestDy = thresh + 1;
-        let gy = 0;
-        let sy = false;
+        let bestX = rawX, bestDx = thresh + 1, gx = 0, sx = false;
+        let bestY = rawY, bestDy = thresh + 1, gy = 0, sy = false;
 
         const others = spatialDrafts;
         for (let i = 0; i < others.length; i++) {
@@ -330,13 +234,12 @@ PanelWindow {
                 continue;
             const oSz = logicalSize(o);
 
-            // Candidate X positions: [targetX, guideLineX]
             const xCands = [
-                [o.x + oSz.w, o.x + oSz.w],               // left flush to other's right
-                [o.x - mySz.w, o.x],                      // right flush to other's left
-                [o.x, o.x],                               // left-align
-                [o.x + oSz.w - mySz.w, o.x + oSz.w],      // right-align
-                [o.x + (oSz.w - mySz.w) / 2, o.x + oSz.w / 2] // center-X align
+                [o.x + oSz.w, o.x + oSz.w],
+                [o.x - mySz.w, o.x],
+                [o.x, o.x],
+                [o.x + oSz.w - mySz.w, o.x + oSz.w],
+                [o.x + (oSz.w - mySz.w) / 2, o.x + oSz.w / 2]
             ];
             for (let j = 0; j < xCands.length; j++) {
                 const dist = Math.abs(rawX - xCands[j][0]);
@@ -348,13 +251,12 @@ PanelWindow {
                 }
             }
 
-            // Candidate Y positions: [targetY, guideLineY]
             const yCands = [
-                [o.y + oSz.h, o.y + oSz.h],               // top flush to other's bottom
-                [o.y - mySz.h, o.y],                      // bottom flush to other's top
-                [o.y, o.y],                               // top-align
-                [o.y + oSz.h - mySz.h, o.y + oSz.h],      // bottom-align
-                [o.y + (oSz.h - mySz.h) / 2, o.y + oSz.h / 2] // center-Y align
+                [o.y + oSz.h, o.y + oSz.h],
+                [o.y - mySz.h, o.y],
+                [o.y, o.y],
+                [o.y + oSz.h - mySz.h, o.y + oSz.h],
+                [o.y + (oSz.h - mySz.h) / 2, o.y + oSz.h / 2]
             ];
             for (let j = 0; j < yCands.length; j++) {
                 const dist = Math.abs(rawY - yCands[j][0]);
@@ -366,32 +268,16 @@ PanelWindow {
                 }
             }
         }
-
-        return {
-            x: Math.round(bestX),
-            y: Math.round(bestY),
-            sx: sx,
-            gx: gx,
-            sy: sy,
-            gy: gy
-        };
+        return { x: Math.round(bestX), y: Math.round(bestY), sx: sx, gx: gx, sy: sy, gy: gy };
     }
 
-    // Nomadic quick presets
     function presetExtend() {
         let cursorX = 0;
-        const next = [];
-        for (let i = 0; i < drafts.length; i++) {
-            const copy = Object.assign({}, drafts[i], {
-                enabled: true,
-                mirror: "",
-                x: cursorX,
-                y: 0
-            });
+        drafts = drafts.map(d => {
+            const copy = Object.assign({}, d, { enabled: true, mirror: "", x: cursorX, y: 0 });
             cursorX += logicalSize(copy).w;
-            next.push(copy);
-        }
-        drafts = next;
+            return copy;
+        });
         recomputeViewport();
     }
 
@@ -399,60 +285,41 @@ PanelWindow {
         if (drafts.length < 2)
             return;
         const primary = selectedName || drafts[0].name;
-        const next = [];
-        for (let i = 0; i < drafts.length; i++) {
-            const d = drafts[i];
-            next.push(Object.assign({}, d, {
-                enabled: true,
-                mirror: d.name === primary ? "" : primary,
-                x: 0,
-                y: 0
-            }));
-        }
-        drafts = next;
+        drafts = drafts.map(d => Object.assign({}, d, {
+            enabled: true,
+            mirror: d.name === primary ? "" : primary,
+            x: 0,
+            y: 0
+        }));
         recomputeViewport();
     }
 
     function presetOnlySelected() {
         if (drafts.length < 2 || !selectedName)
             return;
-        const next = [];
-        for (let i = 0; i < drafts.length; i++) {
-            const d = drafts[i];
+        drafts = drafts.map(d => {
             const isSel = d.name === selectedName;
-            next.push(Object.assign({}, d, {
+            return Object.assign({}, d, {
                 enabled: isSel,
                 mirror: "",
                 x: isSel ? 0 : d.x,
                 y: isSel ? 0 : d.y
-            }));
-        }
-        drafts = next;
+            });
+        });
         recomputeViewport();
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            modeDropdownOpen = false;
-            pendingResync = true;
-            MonitorService.refresh();
-            syncDrafts(true);
-            modalCard.forceActiveFocus();
-        } else {
-            modeDropdownOpen = false;
-            draggingName = "";
-            hasSnapX = false;
-            hasSnapY = false;
-            clearWsDrag();
-        }
+    Component.onCompleted: {
+        pendingResync = true;
+        MonitorService.refresh();
+        syncDrafts(true);
+        modalRoot.forceActiveFocus();
     }
 
     Connections {
         target: MonitorService
 
         function onMonitorsChanged() {
-            if (!root.visible)
-                return;
             const force = root.pendingResync;
             root.pendingResync = false;
             root.syncDrafts(force);
@@ -463,46 +330,26 @@ PanelWindow {
         }
     }
 
-    // Backdrop click to dismiss
-    Rectangle {
+    Item {
+        id: modalRoot
         anchors.fill: parent
-        color: "#66000000"
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: ShellState.closeAll()
-        }
-    }
-
-    // Centered modal card
-    Rectangle {
-        id: modalCard
-        width: Math.min(840, parent.width - 48)
-        height: Math.min(640, parent.height - 72)
-        anchors.centerIn: parent
-        radius: Theme.radiusLg
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.border
         focus: true
 
         Keys.onEscapePressed: {
-            if (root.modeDropdownOpen) {
+            if (root.modeDropdownOpen)
                 root.modeDropdownOpen = false;
-            } else {
+            else
                 ShellState.closeAll();
-            }
         }
 
-        // Absorb clicks inside modal
         MouseArea {
             anchors.fill: parent
+            z: -1
             onClicked: root.modeDropdownOpen = false
         }
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 16
             spacing: 12
 
             // === HEADER ===
@@ -535,172 +382,58 @@ PanelWindow {
 
                 Item { Layout.fillWidth: true }
 
-                // Quick nomadic presets
                 RowLayout {
                     spacing: 6
 
-                    // Identify button
-                    Rectangle {
-                        implicitWidth: idLabel.implicitWidth + 16
-                        implicitHeight: 26
-                        radius: Theme.radiusSm
-                        color: idArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: Theme.border
-
-                        Text {
-                            id: idLabel
-                            anchors.centerIn: parent
-                            text: "󰈈 Identify"
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            color: Theme.text
-                        }
-
-                        MouseArea {
-                            id: idArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: MonitorService.triggerIdentify()
-                        }
+                    ActionChip {
+                        text: "󰈈 Identify"
+                        chipHeight: 26
+                        padX: 16
+                        onClicked: MonitorService.triggerIdentify()
                     }
 
-                    // Extend preset
-                    Rectangle {
+                    ActionChip {
                         visible: root.drafts.length >= 2
-                        implicitWidth: extLabel.implicitWidth + 14
-                        implicitHeight: 26
-                        radius: Theme.radiusSm
-                        color: extArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: Theme.border
-
-                        Text {
-                            id: extLabel
-                            anchors.centerIn: parent
-                            text: "Extend"
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            color: Theme.text
-                        }
-
-                        MouseArea {
-                            id: extArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.presetExtend()
-                        }
+                        text: "Extend"
+                        chipHeight: 26
+                        onClicked: root.presetExtend()
                     }
 
-                    // Mirror preset
-                    Rectangle {
+                    ActionChip {
                         visible: root.drafts.length >= 2
-                        implicitWidth: mirLabel.implicitWidth + 14
-                        implicitHeight: 26
-                        radius: Theme.radiusSm
-                        color: mirArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: Theme.border
-
-                        Text {
-                            id: mirLabel
-                            anchors.centerIn: parent
-                            text: "Mirror"
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            color: Theme.text
-                        }
-
-                        MouseArea {
-                            id: mirArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.presetMirrorAll()
-                        }
+                        text: "Mirror"
+                        chipHeight: 26
+                        onClicked: root.presetMirrorAll()
                     }
 
-                    // Single-monitor preset
-                    Rectangle {
+                    ActionChip {
                         visible: root.drafts.length >= 2 && root.selectedDraft !== null
-                        implicitWidth: onlyLabel.implicitWidth + 14
-                        implicitHeight: 26
-                        radius: Theme.radiusSm
-                        color: onlyArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: Theme.border
+                        text: "Only " + (root.selectedDraft ? root.selectedDraft.name : "")
+                        chipHeight: 26
+                        onClicked: root.presetOnlySelected()
+                    }
 
-                        Text {
-                            id: onlyLabel
-                            anchors.centerIn: parent
-                            text: "Only " + (root.selectedDraft ? root.selectedDraft.name : "")
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            color: Theme.text
-                        }
-
-                        MouseArea {
-                            id: onlyArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.presetOnlySelected()
+                    ActionChip {
+                        text: "󰑐"
+                        mono: true
+                        fontSize: 13
+                        chipHeight: 26
+                        implicitWidth: 26
+                        mutedText: true
+                        onClicked: {
+                            root.pendingResync = true;
+                            MonitorService.refresh();
                         }
                     }
 
-                    // Refresh button
-                    Rectangle {
+                    ActionChip {
+                        text: "󰅖"
+                        mono: true
+                        fontSize: 14
+                        chipHeight: 26
                         implicitWidth: 26
-                        implicitHeight: 26
-                        radius: Theme.radiusSm
-                        color: refArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: Theme.border
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰑐"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 13
-                            color: Theme.textMuted
-                        }
-
-                        MouseArea {
-                            id: refArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.pendingResync = true;
-                                MonitorService.refresh();
-                            }
-                        }
-                    }
-
-                    // Close button
-                    Rectangle {
-                        implicitWidth: 26
-                        implicitHeight: 26
-                        radius: Theme.radiusSm
-                        color: closeArea.containsMouse ? Theme.dangerBg : "transparent"
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰅖"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 14
-                            color: closeArea.containsMouse ? Theme.danger : Theme.textMuted
-                        }
-
-                        MouseArea {
-                            id: closeArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: ShellState.closeAll()
-                        }
+                        variant: "danger"
+                        onClicked: ShellState.closeAll()
                     }
                 }
             }
@@ -737,60 +470,24 @@ PanelWindow {
                         color: Theme.text
                     }
 
-                    Rectangle {
-                        implicitWidth: revNowLbl.implicitWidth + 16
-                        implicitHeight: 24
-                        radius: Theme.radiusSm
-                        color: revNowArea.containsMouse ? Theme.dangerBg : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: Theme.danger
-
-                        Text {
-                            id: revNowLbl
-                            anchors.centerIn: parent
-                            text: "Revert"
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                            color: Theme.danger
-                        }
-
-                        MouseArea {
-                            id: revNowArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.pendingResync = true;
-                                MonitorService.revert();
-                            }
+                    ActionChip {
+                        text: "Revert"
+                        variant: "danger"
+                        active: true
+                        chipHeight: 24
+                        padX: 16
+                        onClicked: {
+                            root.pendingResync = true;
+                            MonitorService.revert();
                         }
                     }
 
-                    Rectangle {
-                        implicitWidth: keepLbl.implicitWidth + 18
-                        implicitHeight: 24
-                        radius: Theme.radiusSm
-                        color: Theme.accent
-                        opacity: keepArea.containsMouse ? 0.9 : 1.0
-
-                        Text {
-                            id: keepLbl
-                            anchors.centerIn: parent
-                            text: "Keep"
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            font.bold: true
-                            color: Theme.accentText
-                        }
-
-                        MouseArea {
-                            id: keepArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: MonitorService.keepChanges()
-                        }
+                    ActionChip {
+                        text: "Keep"
+                        variant: "primary"
+                        chipHeight: 24
+                        padX: 18
+                        onClicked: MonitorService.keepChanges()
                     }
                 }
             }
@@ -810,7 +507,6 @@ PanelWindow {
                 onWidthChanged: if (root.draggingName === "") root.recomputeViewport()
                 onHeightChanged: if (root.draggingName === "") root.recomputeViewport()
 
-                // Subtle dot grid background
                 Canvas {
                     id: dotGrid
                     anchors.fill: parent
@@ -818,12 +514,9 @@ PanelWindow {
                         const ctx = getContext("2d");
                         ctx.clearRect(0, 0, width, height);
                         ctx.fillStyle = Theme.border;
-                        const step = 22;
-                        for (let x = step; x < width; x += step) {
-                            for (let y = step; y < height; y += step) {
+                        for (let x = 22; x < width; x += 22)
+                            for (let y = 22; y < height; y += 22)
                                 ctx.fillRect(x, y, 1.5, 1.5);
-                            }
-                        }
                     }
                     Connections {
                         target: Theme
@@ -831,7 +524,6 @@ PanelWindow {
                     }
                 }
 
-                // Vertical magnetic snap guide line
                 Rectangle {
                     visible: root.draggingName !== "" && root.hasSnapX
                     x: root.viewOffsetX + root.snapGuideX * root.viewScale
@@ -843,7 +535,6 @@ PanelWindow {
                     z: 10
                 }
 
-                // Horizontal magnetic snap guide line
                 Rectangle {
                     visible: root.draggingName !== "" && root.hasSnapY
                     x: 0
@@ -855,7 +546,6 @@ PanelWindow {
                     z: 10
                 }
 
-                // Dragging coordinate HUD
                 Rectangle {
                     visible: root.draggingName !== ""
                     anchors.top: parent.top
@@ -879,7 +569,6 @@ PanelWindow {
                     }
                 }
 
-                // Spatial monitor tiles
                 Repeater {
                     model: root.spatialDrafts
 
@@ -904,7 +593,6 @@ PanelWindow {
                         border.width: isSelected || isDragged ? 2 : 1
                         border.color: isSelected || isDragged ? Theme.accent : Theme.border
 
-                        // Focused indicator dot
                         Rectangle {
                             visible: modelData.focused
                             anchors.top: parent.top
@@ -1016,7 +704,7 @@ PanelWindow {
                     }
                 }
 
-                // Mirrored & Disabled monitor pills (bottom bar inside canvas so they remain selectable)
+                // Mirrored & Disabled pills inside canvas
                 Row {
                     visible: root.mirroredDrafts.length > 0 || root.disabledDrafts.length > 0
                     anchors.left: parent.left
@@ -1027,64 +715,32 @@ PanelWindow {
 
                     Repeater {
                         model: root.mirroredDrafts
-                        delegate: Rectangle {
+                        delegate: ActionChip {
                             required property var modelData
-                            readonly property bool isSel: root.selectedName === modelData.name
-                            implicitWidth: mirPillText.implicitWidth + 16
-                            implicitHeight: 24
-                            radius: Theme.radiusSm
-                            color: isSel ? Theme.accentBg : Theme.surface
-                            border.width: 1
-                            border.color: isSel ? Theme.accent : Theme.border
-
-                            Text {
-                                id: mirPillText
-                                anchors.centerIn: parent
-                                text: "󰍺 " + modelData.name + " → " + modelData.mirror
-                                font.family: Theme.fontMono
-                                font.pixelSize: 10
-                                color: isSel ? Theme.accent : Theme.text
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.selectedName = modelData.name
-                            }
+                            text: "󰍺 " + modelData.name + " → " + modelData.mirror
+                            mono: true
+                            fontSize: 10
+                            chipHeight: 24
+                            active: root.selectedName === modelData.name
+                            onClicked: root.selectedName = modelData.name
                         }
                     }
 
                     Repeater {
                         model: root.disabledDrafts
-                        delegate: Rectangle {
+                        delegate: ActionChip {
                             required property var modelData
-                            readonly property bool isSel: root.selectedName === modelData.name
-                            implicitWidth: disPillText.implicitWidth + 16
-                            implicitHeight: 24
-                            radius: Theme.radiusSm
-                            color: isSel ? Theme.dangerBg : Theme.surface
-                            border.width: 1
-                            border.color: isSel ? Theme.danger : Theme.border
-
-                            Text {
-                                id: disPillText
-                                anchors.centerIn: parent
-                                text: "󰶐 " + modelData.name + " (off)"
-                                font.family: Theme.fontMono
-                                font.pixelSize: 10
-                                color: isSel ? Theme.danger : Theme.textDim
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.selectedName = modelData.name
-                            }
+                            text: "󰶐 " + modelData.name + " (off)"
+                            mono: true
+                            fontSize: 10
+                            chipHeight: 24
+                            variant: "danger"
+                            active: root.selectedName === modelData.name
+                            onClicked: root.selectedName = modelData.name
                         }
                     }
                 }
 
-                // Drag hint in bottom-right corner
                 Text {
                     visible: root.spatialDrafts.length >= 2 && root.draggingName === ""
                     anchors.right: parent.right
@@ -1097,64 +753,34 @@ PanelWindow {
                 }
             }
 
-            // === TAB SWITCHER (Display Settings | Workspaces) ===
+            // === TAB SWITCHER ===
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
 
                 Repeater {
                     model: [
-                        { id: "display", label: "Display Settings", icon: "󰒓" },
-                        { id: "workspaces", label: "Workspaces", icon: "󰖯" }
+                        { id: "display", label: "󰒓  Display Settings" },
+                        { id: "workspaces", label: "󰖯  Workspaces" }
                     ]
 
-                    delegate: Rectangle {
+                    delegate: ActionChip {
                         required property var modelData
-                        readonly property bool active: root.activeTab === modelData.id
-                        implicitWidth: tabRow.implicitWidth + 20
-                        implicitHeight: 28
-                        radius: Theme.radiusSm
-                        color: active ? Theme.accentBg : (tabArea.containsMouse ? Theme.surfaceHover : "transparent")
-                        border.width: active ? 1 : 0
-                        border.color: Theme.accent
-
-                        Row {
-                            id: tabRow
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            Text {
-                                text: modelData.icon
-                                font.family: Theme.fontMono
-                                font.pixelSize: 12
-                                color: active ? Theme.accent : Theme.textMuted
-                            }
-
-                            Text {
-                                text: modelData.label
-                                font.family: Theme.fontSans
-                                font.pixelSize: 12
-                                font.weight: active ? Font.Medium : Font.Normal
-                                color: active ? Theme.accent : Theme.textMuted
-                            }
-                        }
-
-                        MouseArea {
-                            id: tabArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.modeDropdownOpen = false;
-                                root.activeTab = modelData.id;
-                            }
+                        text: modelData.label
+                        fontSize: 12
+                        padX: 18
+                        variant: "ghost"
+                        active: root.activeTab === modelData.id
+                        mutedText: root.activeTab !== modelData.id
+                        onClicked: {
+                            root.modeDropdownOpen = false;
+                            root.activeTab = modelData.id;
                         }
                     }
                 }
 
                 Item { Layout.fillWidth: true }
 
-                // Selected monitor quick pill
                 Text {
                     visible: root.activeTab === "display" && root.selectedDraft !== null
                     text: root.selectedDraft
@@ -1195,50 +821,20 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 12
 
-                            // Enable toggle
-                            Rectangle {
-                                implicitWidth: enRow.implicitWidth + 16
-                                implicitHeight: 30
-                                radius: Theme.radiusSm
-                                color: inspectorCol.d && inspectorCol.d.enabled ? Theme.accentBg : Theme.surfaceAlt
-                                border.width: 1
-                                border.color: inspectorCol.d && inspectorCol.d.enabled ? Theme.accent : Theme.border
-                                opacity: inspectorCol.canDisable ? 1.0 : 0.6
-
-                                Row {
-                                    id: enRow
-                                    anchors.centerIn: parent
-                                    spacing: 6
-
-                                    Text {
-                                        text: inspectorCol.d && inspectorCol.d.enabled ? "󰄬" : "󰶐"
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 13
-                                        color: inspectorCol.d && inspectorCol.d.enabled ? Theme.accent : Theme.textMuted
-                                    }
-
-                                    Text {
-                                        text: inspectorCol.d && inspectorCol.d.enabled ? "Enabled" : "Disabled"
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 12
-                                        font.weight: Font.Medium
-                                        color: inspectorCol.d && inspectorCol.d.enabled ? Theme.accent : Theme.textMuted
-                                    }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    enabled: inspectorCol.canDisable
-                                    cursorShape: inspectorCol.canDisable ? Qt.PointingHandCursor : Qt.ForbiddenCursor
-                                    onClicked: {
-                                        if (!inspectorCol.d)
-                                            return;
+                            ActionChip {
+                                text: inspectorCol.d && inspectorCol.d.enabled ? "󰄬  Enabled" : "󰶐  Disabled"
+                                fontSize: 12
+                                chipHeight: 30
+                                padX: 16
+                                active: inspectorCol.d && inspectorCol.d.enabled
+                                mutedText: !(inspectorCol.d && inspectorCol.d.enabled)
+                                enabled: inspectorCol.canDisable
+                                onClicked: {
+                                    if (inspectorCol.d)
                                         root.updateDraft(inspectorCol.d.name, { enabled: !inspectorCol.d.enabled });
-                                    }
                                 }
                             }
 
-                            // Mirror target selector (when >= 2 monitors and enabled)
                             RowLayout {
                                 visible: root.drafts.length >= 2 && inspectorCol.d && inspectorCol.d.enabled
                                 spacing: 6
@@ -1250,67 +846,29 @@ PanelWindow {
                                     color: Theme.textMuted
                                 }
 
-                                Rectangle {
-                                    implicitWidth: extPillLbl.implicitWidth + 14
-                                    implicitHeight: 28
-                                    radius: Theme.radiusSm
-                                    color: !inspectorCol.isMirroring ? Theme.accentBg : Theme.surfaceAlt
-                                    border.width: 1
-                                    border.color: !inspectorCol.isMirroring ? Theme.accent : Theme.border
-
-                                    Text {
-                                        id: extPillLbl
-                                        anchors.centerIn: parent
-                                        text: "Off (Extend)"
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 11
-                                        color: !inspectorCol.isMirroring ? Theme.accent : Theme.textMuted
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.updateDraft(inspectorCol.d.name, { mirror: "" })
-                                    }
+                                ActionChip {
+                                    text: "Off (Extend)"
+                                    active: !inspectorCol.isMirroring
+                                    mutedText: inspectorCol.isMirroring
+                                    onClicked: root.updateDraft(inspectorCol.d.name, { mirror: "" })
                                 }
 
                                 Repeater {
                                     model: {
-                                        const out = [];
                                         if (!inspectorCol.d)
-                                            return out;
-                                        for (let i = 0; i < root.drafts.length; i++) {
-                                            const o = root.drafts[i];
-                                            if (o.name !== inspectorCol.d.name && o.enabled && (!o.mirror || o.mirror.length === 0))
-                                                out.push(o.name);
-                                        }
-                                        return out;
+                                            return [];
+                                        return root.drafts
+                                            .filter(o => o.name !== inspectorCol.d.name && o.enabled && (!o.mirror || o.mirror.length === 0))
+                                            .map(o => o.name);
                                     }
 
-                                    delegate: Rectangle {
+                                    delegate: ActionChip {
                                         required property string modelData
-                                        readonly property bool active: inspectorCol.d && inspectorCol.d.mirror === modelData
-                                        implicitWidth: mTgtLbl.implicitWidth + 14
-                                        implicitHeight: 28
-                                        radius: Theme.radiusSm
-                                        color: active ? Theme.accentBg : Theme.surfaceAlt
-                                        border.width: 1
-                                        border.color: active ? Theme.accent : Theme.border
-
-                                        Text {
-                                            id: mTgtLbl
-                                            anchors.centerIn: parent
-                                            text: modelData
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 11
-                                            color: active ? Theme.accent : Theme.textMuted
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.updateDraft(inspectorCol.d.name, { mirror: modelData })
-                                        }
+                                        text: modelData
+                                        mono: true
+                                        active: inspectorCol.d && inspectorCol.d.mirror === modelData
+                                        mutedText: !(inspectorCol.d && inspectorCol.d.mirror === modelData)
+                                        onClicked: root.updateDraft(inspectorCol.d.name, { mirror: modelData })
                                     }
                                 }
                             }
@@ -1318,7 +876,6 @@ PanelWindow {
                             Item { Layout.fillWidth: true }
                         }
 
-                        // Notice when disabled or mirroring
                         Text {
                             visible: inspectorCol.d && (!inspectorCol.d.enabled || inspectorCol.isMirroring)
                             text: !inspectorCol.d
@@ -1332,13 +889,12 @@ PanelWindow {
                             Layout.topMargin: 4
                         }
 
-                        // Row 2: Mode selector + Scale controls (only when enabled & extending)
+                        // Row 2: Mode selector + Scale
                         RowLayout {
                             visible: inspectorCol.d && inspectorCol.d.enabled && !inspectorCol.isMirroring
                             Layout.fillWidth: true
                             spacing: 14
 
-                            // Resolution & Refresh dropdown trigger
                             ColumnLayout {
                                 Layout.preferredWidth: 240
                                 spacing: 4
@@ -1351,7 +907,6 @@ PanelWindow {
                                 }
 
                                 Rectangle {
-                                    id: modeTrigger
                                     Layout.fillWidth: true
                                     implicitHeight: 30
                                     radius: Theme.radiusSm
@@ -1389,7 +944,6 @@ PanelWindow {
                                 }
                             }
 
-                            // Scale presets + fine +/- stepper
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 4
@@ -1407,95 +961,45 @@ PanelWindow {
                                     Repeater {
                                         model: [1, 1.25, 1.5, 1.75, 2]
 
-                                        delegate: Rectangle {
+                                        delegate: ActionChip {
                                             required property real modelData
-                                            readonly property bool active: inspectorCol.d
-                                                && Math.abs(inspectorCol.d.scale - modelData) < 0.01
+                                            text: modelData + "×"
+                                            mono: true
+                                            chipHeight: 30
                                             implicitWidth: 42
-                                            implicitHeight: 30
-                                            radius: Theme.radiusSm
-                                            color: active ? Theme.accentBg : Theme.surfaceAlt
-                                            border.width: 1
-                                            border.color: active ? Theme.accent : Theme.border
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: modelData + "×"
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: 11
-                                                color: active ? Theme.accent : Theme.text
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.updateDraft(inspectorCol.d.name, { scale: modelData })
-                                            }
+                                            active: inspectorCol.d && Math.abs(inspectorCol.d.scale - modelData) < 0.01
+                                            onClicked: root.updateDraft(inspectorCol.d.name, { scale: modelData })
                                         }
                                     }
 
-                                    // Fine -0.05
-                                    Rectangle {
+                                    ActionChip {
+                                        text: "−"
+                                        mono: true
+                                        fontSize: 13
+                                        chipHeight: 30
                                         implicitWidth: 28
-                                        implicitHeight: 30
-                                        radius: Theme.radiusSm
-                                        color: sMinusArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                                        border.width: 1
-                                        border.color: Theme.border
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "−"
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 13
-                                            color: Theme.text
-                                        }
-
-                                        MouseArea {
-                                            id: sMinusArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                const next = Math.max(0.5, Math.round(((inspectorCol.d.scale || 1) - 0.05) * 100) / 100);
-                                                root.updateDraft(inspectorCol.d.name, { scale: next });
-                                            }
+                                        onClicked: {
+                                            const next = Math.max(0.5, Math.round(((inspectorCol.d.scale || 1) - 0.05) * 100) / 100);
+                                            root.updateDraft(inspectorCol.d.name, { scale: next });
                                         }
                                     }
 
-                                    // Fine +0.05
-                                    Rectangle {
+                                    ActionChip {
+                                        text: "+"
+                                        mono: true
+                                        fontSize: 13
+                                        chipHeight: 30
                                         implicitWidth: 28
-                                        implicitHeight: 30
-                                        radius: Theme.radiusSm
-                                        color: sPlusArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                                        border.width: 1
-                                        border.color: Theme.border
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "+"
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 13
-                                            color: Theme.text
-                                        }
-
-                                        MouseArea {
-                                            id: sPlusArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                const next = Math.min(3.0, Math.round(((inspectorCol.d.scale || 1) + 0.05) * 100) / 100);
-                                                root.updateDraft(inspectorCol.d.name, { scale: next });
-                                            }
+                                        onClicked: {
+                                            const next = Math.min(3.0, Math.round(((inspectorCol.d.scale || 1) + 0.05) * 100) / 100);
+                                            root.updateDraft(inspectorCol.d.name, { scale: next });
                                         }
                                     }
                                 }
                             }
                         }
 
-                        // Inline expandable mode list (avoids z-order / clipping issues with popups)
+                        // Inline expandable mode list
                         Rectangle {
                             visible: root.modeDropdownOpen && inspectorCol.d && inspectorCol.d.enabled && !inspectorCol.isMirroring
                             Layout.fillWidth: true
@@ -1511,11 +1015,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 anchors.margins: 4
                                 spacing: 2
-                                model: {
-                                    if (!inspectorCol.d)
-                                        return [];
-                                    return ["preferred", "highres", "highrr"].concat(inspectorCol.d.modes || []);
-                                }
+                                model: inspectorCol.d ? ["preferred", "highres", "highrr"].concat(inspectorCol.d.modes || []) : []
 
                                 delegate: Rectangle {
                                     required property string modelData
@@ -1549,13 +1049,12 @@ PanelWindow {
                             }
                         }
 
-                        // Row 3: Rotation + VRR + Fine X/Y position
+                        // Row 3: Rotation + VRR + Position (X, Y)
                         RowLayout {
                             visible: inspectorCol.d && inspectorCol.d.enabled && !inspectorCol.isMirroring
                             Layout.fillWidth: true
                             spacing: 14
 
-                            // Rotation (0, 90, 180, 270)
                             ColumnLayout {
                                 spacing: 4
 
@@ -1577,35 +1076,18 @@ PanelWindow {
                                             { val: 3, lbl: "270°" }
                                         ]
 
-                                        delegate: Rectangle {
+                                        delegate: ActionChip {
                                             required property var modelData
-                                            readonly property bool active: inspectorCol.d && (inspectorCol.d.transform % 4) === modelData.val
+                                            text: modelData.lbl
+                                            mono: true
                                             implicitWidth: 42
-                                            implicitHeight: 28
-                                            radius: Theme.radiusSm
-                                            color: active ? Theme.accentBg : Theme.surfaceAlt
-                                            border.width: 1
-                                            border.color: active ? Theme.accent : Theme.border
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: modelData.lbl
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: 11
-                                                color: active ? Theme.accent : Theme.text
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.updateDraft(inspectorCol.d.name, { transform: modelData.val })
-                                            }
+                                            active: inspectorCol.d && (inspectorCol.d.transform % 4) === modelData.val
+                                            onClicked: root.updateDraft(inspectorCol.d.name, { transform: modelData.val })
                                         }
                                     }
                                 }
                             }
 
-                            // VRR
                             ColumnLayout {
                                 spacing: 4
 
@@ -1626,36 +1108,16 @@ PanelWindow {
                                             { val: 2, lbl: "Fullscreen" }
                                         ]
 
-                                        delegate: Rectangle {
+                                        delegate: ActionChip {
                                             required property var modelData
-                                            readonly property bool active: inspectorCol.d && inspectorCol.d.vrr === modelData.val
-                                            implicitWidth: vrrLbl.implicitWidth + 14
-                                            implicitHeight: 28
-                                            radius: Theme.radiusSm
-                                            color: active ? Theme.accentBg : Theme.surfaceAlt
-                                            border.width: 1
-                                            border.color: active ? Theme.accent : Theme.border
-
-                                            Text {
-                                                id: vrrLbl
-                                                anchors.centerIn: parent
-                                                text: modelData.lbl
-                                                font.family: Theme.fontSans
-                                                font.pixelSize: 11
-                                                color: active ? Theme.accent : Theme.text
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.updateDraft(inspectorCol.d.name, { vrr: modelData.val })
-                                            }
+                                            text: modelData.lbl
+                                            active: inspectorCol.d && inspectorCol.d.vrr === modelData.val
+                                            onClicked: root.updateDraft(inspectorCol.d.name, { vrr: modelData.val })
                                         }
                                     }
                                 }
                             }
 
-                            // Fine X / Y
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 4
@@ -1670,115 +1132,70 @@ PanelWindow {
                                 RowLayout {
                                     spacing: 6
 
-                                    Rectangle {
-                                        implicitWidth: 90
-                                        implicitHeight: 28
-                                        radius: Theme.radiusSm
-                                        color: Theme.surfaceAlt
-                                        border.width: 1
-                                        border.color: posXInput.activeFocus ? Theme.accent : Theme.border
+                                    Repeater {
+                                        model: [
+                                            { axis: "x", label: "X" },
+                                            { axis: "y", label: "Y" }
+                                        ]
 
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 8
-                                            anchors.rightMargin: 6
-                                            spacing: 5
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            readonly property string axis: modelData.axis
+                                            implicitWidth: 90
+                                            implicitHeight: 28
+                                            radius: Theme.radiusSm
+                                            color: Theme.surfaceAlt
+                                            border.width: 1
+                                            border.color: coordInput.activeFocus ? Theme.accent : Theme.border
 
-                                            Text {
-                                                text: "X"
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: 10
-                                                font.bold: true
-                                                color: posXInput.activeFocus ? Theme.accent : Theme.textDim
-                                            }
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 6
+                                                spacing: 5
 
-                                            TextInput {
-                                                id: posXInput
-                                                Layout.fillWidth: true
-                                                verticalAlignment: Text.AlignVCenter
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: 11
-                                                color: Theme.text
-                                                selectByMouse: true
-                                                onTextEdited: {
-                                                    if (/^-?\d+$/.test(text.trim()) && inspectorCol.d) {
+                                                Text {
+                                                    text: modelData.label
+                                                    font.family: Theme.fontMono
+                                                    font.pixelSize: 10
+                                                    font.bold: true
+                                                    color: coordInput.activeFocus ? Theme.accent : Theme.textDim
+                                                }
+
+                                                TextInput {
+                                                    id: coordInput
+                                                    Layout.fillWidth: true
+                                                    verticalAlignment: Text.AlignVCenter
+                                                    font.family: Theme.fontMono
+                                                    font.pixelSize: 11
+                                                    color: Theme.text
+                                                    selectByMouse: true
+                                                    onTextEdited: {
+                                                        if (/^-?\d+$/.test(text.trim()) && inspectorCol.d) {
+                                                            const patch = {};
+                                                            patch[axis] = parseInt(text.trim(), 10);
+                                                            root.updateDraft(inspectorCol.d.name, patch);
+                                                        }
+                                                    }
+                                                    onEditingFinished: {
                                                         const v = parseInt(text.trim(), 10);
-                                                        if (!isNaN(v))
-                                                            root.updateDraft(inspectorCol.d.name, { x: v });
-                                                    }
-                                                }
-                                                onEditingFinished: {
-                                                    const v = parseInt(text.trim(), 10);
-                                                    if (!isNaN(v) && inspectorCol.d) {
-                                                        root.updateDraft(inspectorCol.d.name, { x: v });
-                                                    } else if (inspectorCol.d) {
-                                                        text = String(inspectorCol.d.x);
+                                                        if (!isNaN(v) && inspectorCol.d) {
+                                                            const patch = {};
+                                                            patch[axis] = v;
+                                                            root.updateDraft(inspectorCol.d.name, patch);
+                                                        } else if (inspectorCol.d) {
+                                                            text = String(inspectorCol.d[axis]);
+                                                        }
                                                     }
                                                 }
                                             }
-                                        }
 
-                                        Binding {
-                                            target: posXInput
-                                            property: "text"
-                                            value: inspectorCol.d ? String(inspectorCol.d.x) : "0"
-                                            when: !posXInput.activeFocus
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        implicitWidth: 90
-                                        implicitHeight: 28
-                                        radius: Theme.radiusSm
-                                        color: Theme.surfaceAlt
-                                        border.width: 1
-                                        border.color: posYInput.activeFocus ? Theme.accent : Theme.border
-
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 8
-                                            anchors.rightMargin: 6
-                                            spacing: 5
-
-                                            Text {
-                                                text: "Y"
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: 10
-                                                font.bold: true
-                                                color: posYInput.activeFocus ? Theme.accent : Theme.textDim
+                                            Binding {
+                                                target: coordInput
+                                                property: "text"
+                                                value: inspectorCol.d ? String(inspectorCol.d[axis]) : "0"
+                                                when: !coordInput.activeFocus
                                             }
-
-                                            TextInput {
-                                                id: posYInput
-                                                Layout.fillWidth: true
-                                                verticalAlignment: Text.AlignVCenter
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: 11
-                                                color: Theme.text
-                                                selectByMouse: true
-                                                onTextEdited: {
-                                                    if (/^-?\d+$/.test(text.trim()) && inspectorCol.d) {
-                                                        const v = parseInt(text.trim(), 10);
-                                                        if (!isNaN(v))
-                                                            root.updateDraft(inspectorCol.d.name, { y: v });
-                                                    }
-                                                }
-                                                onEditingFinished: {
-                                                    const v = parseInt(text.trim(), 10);
-                                                    if (!isNaN(v) && inspectorCol.d) {
-                                                        root.updateDraft(inspectorCol.d.name, { y: v });
-                                                    } else if (inspectorCol.d) {
-                                                        text = String(inspectorCol.d.y);
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Binding {
-                                            target: posYInput
-                                            property: "text"
-                                            value: inspectorCol.d ? String(inspectorCol.d.y) : "0"
-                                            when: !posYInput.activeFocus
                                         }
                                     }
                                 }
@@ -1801,37 +1218,16 @@ PanelWindow {
                         spacing: 10
 
                         Repeater {
-                            model: {
-                                const out = [];
-                                for (let i = 0; i < MonitorService.monitors.length; i++) {
-                                    if (!MonitorService.monitors[i].disabled)
-                                        out.push(MonitorService.monitors[i]);
-                                }
-                                return out;
-                            }
+                            model: MonitorService.monitors.filter(m => !m.disabled)
 
                             delegate: Rectangle {
                                 id: wsColCard
                                 required property var modelData
                                 readonly property string monName: modelData.name
-                                readonly property var monWorkspaces: {
-                                    const out = [];
-                                    for (let i = 0; i < MonitorService.workspaces.length; i++) {
-                                        if (MonitorService.workspaces[i].monitor === monName)
-                                            out.push(MonitorService.workspaces[i]);
-                                    }
-                                    return out;
-                                }
-                                readonly property var otherMonitors: {
-                                    const out = [];
-                                    for (let i = 0; i < MonitorService.monitors.length; i++) {
-                                        const m = MonitorService.monitors[i];
-                                        if (!m.disabled && m.name !== monName)
-                                            out.push(m.name);
-                                    }
-                                    return out;
-                                }
-
+                                readonly property var monWorkspaces: MonitorService.workspaces.filter(w => w.monitor === monName)
+                                readonly property var otherMonitors: MonitorService.monitors
+                                    .filter(m => !m.disabled && m.name !== monName)
+                                    .map(m => m.name)
                                 readonly property bool isDropTarget: root.dragWsId >= 0
                                     && root.dragWsHoverMon === monName
                                     && root.dragWsSourceMon !== monName
@@ -1862,32 +1258,14 @@ PanelWindow {
                                             Layout.fillWidth: true
                                         }
 
-                                        // "Move all here" button
-                                        Rectangle {
+                                        ActionChip {
                                             visible: wsColCard.otherMonitors.length > 0
-                                            implicitWidth: moveAllLbl.implicitWidth + 12
-                                            implicitHeight: 22
-                                            radius: Theme.radiusSm
-                                            color: moveAllArea.containsMouse ? Theme.accentBg : Theme.surface
-                                            border.width: 1
-                                            border.color: moveAllArea.containsMouse ? Theme.accent : Theme.border
-
-                                            Text {
-                                                id: moveAllLbl
-                                                anchors.centerIn: parent
-                                                text: "Move all here"
-                                                font.family: Theme.fontSans
-                                                font.pixelSize: 10
-                                                color: moveAllArea.containsMouse ? Theme.accent : Theme.textMuted
-                                            }
-
-                                            MouseArea {
-                                                id: moveAllArea
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: MonitorService.moveAllWorkspacesTo(wsColCard.monName)
-                                            }
+                                            text: "Move all here"
+                                            fontSize: 10
+                                            padX: 12
+                                            chipHeight: 22
+                                            mutedText: true
+                                            onClicked: MonitorService.moveAllWorkspacesTo(wsColCard.monName)
                                         }
                                     }
 
@@ -1918,7 +1296,7 @@ PanelWindow {
                                                 id: wsDragArea
                                                 anchors.fill: parent
                                                 hoverEnabled: true
-                                                cursorShape: root.dragWsId === wsItem.modelData.id
+                                                cursorShape: isBeingDragged
                                                     ? Qt.ClosedHandCursor
                                                     : (wsColCard.otherMonitors.length > 0 ? Qt.OpenHandCursor : Qt.ArrowCursor)
                                                 property real pressX: 0
@@ -1944,7 +1322,7 @@ PanelWindow {
                                                         root.dragWsName = wsItem.modelData.name;
                                                         root.dragWsSourceMon = wsColCard.monName;
                                                     }
-                                                    const pt = mapToItem(modalCard, mouse.x, mouse.y);
+                                                    const pt = mapToItem(modalRoot, mouse.x, mouse.y);
                                                     root.dragWsX = pt.x;
                                                     root.dragWsY = pt.y;
                                                     root.dragWsHoverMon = root.findMonitorColumnAt(pt.x, pt.y);
@@ -1995,32 +1373,15 @@ PanelWindow {
                                                 Repeater {
                                                     model: wsColCard.otherMonitors
 
-                                                    delegate: Rectangle {
+                                                    delegate: ActionChip {
                                                         required property string modelData
-                                                        readonly property string targetMon: modelData
-                                                        implicitWidth: mvBtnLbl.implicitWidth + 10
-                                                        implicitHeight: 20
-                                                        radius: 4
-                                                        color: mvBtnArea.containsMouse ? Theme.accentBg : Theme.surfaceAlt
-                                                        border.width: 1
-                                                        border.color: mvBtnArea.containsMouse ? Theme.accent : Theme.border
-
-                                                        Text {
-                                                            id: mvBtnLbl
-                                                            anchors.centerIn: parent
-                                                            text: "→ " + targetMon
-                                                            font.family: Theme.fontMono
-                                                            font.pixelSize: 10
-                                                            color: mvBtnArea.containsMouse ? Theme.accent : Theme.textMuted
-                                                        }
-
-                                                        MouseArea {
-                                                            id: mvBtnArea
-                                                            anchors.fill: parent
-                                                            hoverEnabled: true
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: MonitorService.moveWorkspace(wsItem.modelData.id, targetMon)
-                                                        }
+                                                        text: "→ " + modelData
+                                                        mono: true
+                                                        fontSize: 10
+                                                        padX: 10
+                                                        chipHeight: 20
+                                                        mutedText: true
+                                                        onClicked: MonitorService.moveWorkspace(wsItem.modelData.id, modelData)
                                                     }
                                                 }
                                             }
@@ -2045,7 +1406,6 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 8
 
-                // Status / error line
                 Text {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
@@ -2059,147 +1419,52 @@ PanelWindow {
                     color: MonitorService.errorText.length > 0 ? Theme.danger : Theme.textMuted
                 }
 
-                // Revert button
-                Rectangle {
+                ActionChip {
                     visible: MonitorService.hasSnapshot && !MonitorService.confirmPending
-                    implicitWidth: revLbl.implicitWidth + 16
-                    implicitHeight: 30
-                    radius: Theme.radiusSm
-                    color: revArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                    border.width: 1
-                    border.color: Theme.border
-
-                    Text {
-                        id: revLbl
-                        anchors.centerIn: parent
-                        text: "󰕌 Revert"
-                        font.family: Theme.fontSans
-                        font.pixelSize: 12
-                        color: Theme.text
-                    }
-
-                    MouseArea {
-                        id: revArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.pendingResync = true;
-                            MonitorService.revert();
-                        }
+                    text: "󰕌 Revert"
+                    fontSize: 12
+                    chipHeight: 30
+                    padX: 16
+                    onClicked: {
+                        root.pendingResync = true;
+                        MonitorService.revert();
                     }
                 }
 
-                // Copy Lua button
-                Rectangle {
-                    implicitWidth: copyLbl.implicitWidth + 16
-                    implicitHeight: 30
-                    radius: Theme.radiusSm
-                    color: copyArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                    border.width: 1
-                    border.color: Theme.border
-
-                    Text {
-                        id: copyLbl
-                        anchors.centerIn: parent
-                        text: "Copy Lua"
-                        font.family: Theme.fontSans
-                        font.pixelSize: 12
-                        color: Theme.text
-                    }
-
-                    MouseArea {
-                        id: copyArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: MonitorService.copyLua(root.drafts)
-                    }
+                ActionChip {
+                    text: "Copy Lua"
+                    fontSize: 12
+                    chipHeight: 30
+                    padX: 16
+                    onClicked: MonitorService.copyLua(root.drafts)
                 }
 
-                // Clear saved file (only visible when monitors-plugin.lua exists)
-                Rectangle {
+                ActionChip {
                     visible: MonitorService.hasSavedConfig
-                    implicitWidth: clearLbl.implicitWidth + 14
-                    implicitHeight: 30
-                    radius: Theme.radiusSm
-                    color: clearArea.containsMouse ? Theme.dangerBg : Theme.surfaceAlt
-                    border.width: 1
-                    border.color: clearArea.containsMouse ? Theme.danger : Theme.border
-
-                    Text {
-                        id: clearLbl
-                        anchors.centerIn: parent
-                        text: "󰆴 Clear Saved"
-                        font.family: Theme.fontSans
-                        font.pixelSize: 11
-                        color: clearArea.containsMouse ? Theme.danger : Theme.textMuted
-                    }
-
-                    MouseArea {
-                        id: clearArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: MonitorService.clearSavedConfig()
-                    }
+                    text: "󰆴 Clear Saved"
+                    variant: "danger"
+                    chipHeight: 30
+                    onClicked: MonitorService.clearSavedConfig()
                 }
 
-                // Save to Disk button
-                Rectangle {
-                    implicitWidth: saveLbl.implicitWidth + 16
-                    implicitHeight: 30
-                    radius: Theme.radiusSm
-                    color: saveArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                    border.width: 1
-                    border.color: Theme.border
-
-                    Text {
-                        id: saveLbl
-                        anchors.centerIn: parent
-                        text: "󰆓 Save"
-                        font.family: Theme.fontSans
-                        font.pixelSize: 12
-                        color: Theme.text
-                    }
-
-                    MouseArea {
-                        id: saveArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: MonitorService.saveToDisk(root.drafts)
-                    }
+                ActionChip {
+                    text: "󰆓 Save"
+                    fontSize: 12
+                    chipHeight: 30
+                    padX: 16
+                    onClicked: MonitorService.saveToDisk(root.drafts)
                 }
 
-                // Apply (Runtime) primary button
-                Rectangle {
-                    implicitWidth: applyLbl.implicitWidth + 24
-                    implicitHeight: 30
-                    radius: Theme.radiusSm
-                    color: Theme.accent
-                    opacity: MonitorService.busy ? 0.5 : (applyArea.containsMouse ? 0.9 : 1.0)
-
-                    Text {
-                        id: applyLbl
-                        anchors.centerIn: parent
-                        text: MonitorService.busy ? "Applying…" : "Apply"
-                        font.family: Theme.fontSans
-                        font.pixelSize: 12
-                        font.bold: true
-                        color: Theme.accentText
-                    }
-
-                    MouseArea {
-                        id: applyArea
-                        anchors.fill: parent
-                        enabled: !MonitorService.busy
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.pendingResync = true;
-                            MonitorService.applyDrafts(root.drafts);
-                        }
+                ActionChip {
+                    text: MonitorService.busy ? "Applying…" : "Apply"
+                    variant: "primary"
+                    fontSize: 12
+                    chipHeight: 30
+                    padX: 24
+                    enabled: !MonitorService.busy
+                    onClicked: {
+                        root.pendingResync = true;
+                        MonitorService.applyDrafts(root.drafts);
                     }
                 }
             }

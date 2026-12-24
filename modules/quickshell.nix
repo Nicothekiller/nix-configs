@@ -4,6 +4,9 @@
   flake.modules.nixos.quickshell = { pkgs, ... }: {
     security.pam.services.quickshell = { };
 
+    # Never auto-suspend on idle; only suspend when triggered explicitly.
+    services.logind.settings.Login.IdleAction = "ignore";
+
     environment.systemPackages = with pkgs; [
       quickshell
       playerctl
@@ -26,9 +29,14 @@
       recursive = true;
     };
 
-    # Mask the nm-applet XDG autostart entry so only nm-connection-editor is
-    # available as an app without the duplicate tray icon / notifications.
+    # Mask XDG autostart tray applets that duplicate Quickshell widgets/OSDs
+    # while keeping their GUI apps (nm-connection-editor, firewall-config).
     xdg.configFile."autostart/nm-applet.desktop".text = ''
+      [Desktop Entry]
+      Hidden=true
+    '';
+
+    xdg.configFile."autostart/firewall-applet.desktop".text = ''
       [Desktop Entry]
       Hidden=true
     '';

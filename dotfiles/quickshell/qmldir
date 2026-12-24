@@ -8,6 +8,8 @@ singleton ClipboardService 1.0 ClipboardService.qml
 singleton OsdService 1.0 OsdService.qml
 singleton MonitorService 1.0 MonitorService.qml
 WallpaperLayer 1.0 WallpaperLayer.qml
+ShellPopup 1.0 ShellPopup.qml
+ActionChip 1.0 ActionChip.qml
 Bar 1.0 Bar.qml
 LauncherPopup 1.0 LauncherPopup.qml
 WallpaperPopup 1.0 WallpaperPopup.qml

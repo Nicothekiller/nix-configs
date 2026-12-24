@@ -1,138 +1,74 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Wayland
 
-PanelWindow {
-    id: root
+ShellPopup {
+    popupId: "wallpaper"
+    placement: "left"
+    cardWidth: 390
+    cardHeight: 330
 
-    visible: ShellState.activePopup === "wallpaper"
-
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell-popup"
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-
-    color: "transparent"
-
-    Item {
+    ColumnLayout {
         anchors.fill: parent
-        focus: root.visible
-        Keys.onEscapePressed: ShellState.closeAll()
+        spacing: 10
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: ShellState.closeAll()
-        }
+        RowLayout {
+            Layout.fillWidth: true
 
-        Rectangle {
-            width: 390
-            height: 330
-            anchors.left: parent.left
-            anchors.leftMargin: 10
-            anchors.top: parent.top
-            anchors.topMargin: Theme.barHeight + 8
-            radius: Theme.radiusLg
-            color: Theme.surface
-            border.width: 1
-            border.color: Theme.border
-
-            MouseArea {
-                anchors.fill: parent
+            Text {
+                text: "Wallpapers"
+                font.family: Theme.fontSans
+                font.pixelSize: 13
+                font.bold: true
+                color: Theme.text
             }
 
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
+            Item { Layout.fillWidth: true }
 
-                RowLayout {
-                    Layout.fillWidth: true
+            ActionChip {
+                text: "󰒟 Random"
+                mono: true
+                chipHeight: 24
+                onClicked: WallpaperService.nextRandom()
+            }
+        }
 
-                    Text {
-                        text: "Wallpapers"
-                        font.family: Theme.fontSans
-                        font.pixelSize: 13
-                        font.bold: true
-                        color: Theme.text
-                    }
+        GridView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            cellWidth: 120
+            cellHeight: 80
+            model: WallpaperService.wallpapers
 
-                    Item { Layout.fillWidth: true }
+            delegate: Item {
+                required property string modelData
+                width: 116
+                height: 76
+                readonly property bool isCurrent: WallpaperService.currentPath === modelData
 
-                    Rectangle {
-                        implicitWidth: randLabel.implicitWidth + 14
-                        implicitHeight: 24
-                        radius: Theme.radiusSm
-                        color: randArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
-                        border.width: 1
-                        border.color: Theme.border
-
-                        Text {
-                            id: randLabel
-                            anchors.centerIn: parent
-                            text: "󰒟 Random"
-                            font.family: Theme.fontMono
-                            font.pixelSize: 11
-                            color: Theme.text
-                        }
-
-                        MouseArea {
-                            id: randArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: WallpaperService.nextRandom()
-                        }
-                    }
-                }
-
-                GridView {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    radius: Theme.radiusSm
+                    color: Theme.surfaceAlt
+                    border.width: isCurrent ? 2 : 1
+                    border.color: isCurrent ? Theme.accent : Theme.border
                     clip: true
-                    cellWidth: 120
-                    cellHeight: 80
-                    model: WallpaperService.wallpapers
 
-                    delegate: Item {
-                        required property string modelData
-                        width: 116
-                        height: 76
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: isCurrent ? 2 : 1
+                        source: "file://" + modelData.split("/").map(encodeURIComponent).join("/")
+                        fillMode: Image.PreserveAspectCrop
+                        sourceSize.width: 240
+                        sourceSize.height: 150
+                        asynchronous: true
+                    }
 
-                        readonly property bool isCurrent: WallpaperService.currentPath === modelData
-
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 2
-                            radius: Theme.radiusSm
-                            color: Theme.surfaceAlt
-                            border.width: isCurrent ? 2 : 1
-                            border.color: isCurrent ? Theme.accent : Theme.border
-                            clip: true
-
-                            Image {
-                                anchors.fill: parent
-                                anchors.margins: isCurrent ? 2 : 1
-                                source: "file://" + modelData.split("/").map(encodeURIComponent).join("/")
-                                fillMode: Image.PreserveAspectCrop
-                                sourceSize.width: 240
-                                sourceSize.height: 150
-                                asynchronous: true
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: WallpaperService.setWallpaper(modelData)
-                            }
-                        }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: WallpaperService.setWallpaper(modelData)
                     }
                 }
             }

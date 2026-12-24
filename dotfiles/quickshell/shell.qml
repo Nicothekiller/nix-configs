@@ -15,30 +15,34 @@ ShellRoot {
         Bar {}
     }
 
-    // Identify badges on every monitor when triggered from MonitorPopup
-    Variants {
-        model: Quickshell.screens
-        MonitorIdentifyOverlay {}
+    // Identify badges on every monitor (only instantiated while identifying)
+    LazyLoader {
+        active: MonitorService.identifying
+        Variants {
+            model: Quickshell.screens
+            MonitorIdentifyOverlay {}
+        }
     }
 
     // Floating notification toasts & top OSD
     NotificationToasts {}
     OsdPopup {}
 
-    // Popups & overlays
-    LauncherPopup {}
-    WallpaperPopup {}
-    NotificationDrawer {}
-    WifiPopup {}
-    BluetoothPopup {}
-    VolumePopup {}
-    BatteryPopup {}
-    ClipboardPopup {}
-    ClockPopup {}
-    MediaPopup {}
-    TrayPopup {}
-    PowerPopup {}
-    MonitorPopup {}
+    // Lazy-loaded popups & overlays (zero surfaces / textures / timers while closed)
+    LazyLoader { active: ShellState.activePopup === "launcher"; LauncherPopup {} }
+    LazyLoader { active: ShellState.activePopup === "wallpaper"; WallpaperPopup {} }
+    LazyLoader { active: ShellState.activePopup === "notifications"; NotificationDrawer {} }
+    LazyLoader { active: ShellState.activePopup === "wifi"; WifiPopup {} }
+    LazyLoader { active: ShellState.activePopup === "bluetooth"; BluetoothPopup {} }
+    LazyLoader { active: ShellState.activePopup === "volume"; VolumePopup {} }
+    LazyLoader { active: ShellState.activePopup === "battery"; BatteryPopup {} }
+    LazyLoader { active: ShellState.activePopup === "clipboard"; ClipboardPopup {} }
+    LazyLoader { active: ShellState.activePopup === "clock"; ClockPopup {} }
+    LazyLoader { active: ShellState.activePopup === "media"; MediaPopup {} }
+    LazyLoader { active: ShellState.activePopup === "tray"; TrayPopup {} }
+    LazyLoader { active: ShellState.activePopup === "power"; PowerPopup {} }
+    LazyLoader { active: ShellState.activePopup === "monitors"; MonitorPopup {} }
+
     LockScreen {}
 
     // IPC endpoints for Hyprland keybinds: `qs ipc call shell <fn>`
@@ -59,16 +63,14 @@ ShellRoot {
 
         function toggleNotifications(): void {
             ShellState.toggle("notifications");
-            if (ShellState.activePopup === "notifications") {
+            if (ShellState.activePopup === "notifications")
                 NotificationService.markRead();
-            }
         }
 
         function toggleClipboard(): void {
             ShellState.toggle("clipboard");
-            if (ShellState.activePopup === "clipboard") {
+            if (ShellState.activePopup === "clipboard")
                 ClipboardService.refresh();
-            }
         }
 
         function togglePower(): void {

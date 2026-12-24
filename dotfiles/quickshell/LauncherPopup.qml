@@ -48,6 +48,8 @@ PanelWindow {
         return result.slice(0, 40);
     }
 
+    Component.onCompleted: searchInput.forceActiveFocus()
+
     onVisibleChanged: {
         if (visible) {
             query = "";
