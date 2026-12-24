@@ -34,3 +34,7 @@ post_hook = "hyprctl reload || true"
 input_path = "~/.config/matugen/templates/kitty.conf"
 output_path = "~/.config/kitty/matugen.conf"
 post_hook = "pkill -USR1 kitty || true"
+
+[templates.luciole]
+input_path = "~/.config/matugen/templates/luciole.toml"
+output_path = "~/.config/luciole/colors.toml"

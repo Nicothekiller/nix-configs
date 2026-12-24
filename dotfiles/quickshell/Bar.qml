@@ -29,8 +29,6 @@ PanelWindow {
     color: "transparent"
 
     // Track default PipeWire sink so volume/muted stay reactive.
-    property bool trayExpanded: false
-
     PwObjectTracker {
         objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
     }
@@ -322,63 +320,45 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
 
-            // Expandable System Tray (hidden by default)
+            // System Tray: pinned icons on bar + downward popup toggle for all items
             Row {
                 spacing: 4
                 visible: SystemTray.items.values.length > 0
 
-                Row {
-                    spacing: 4
-                    visible: barWindow.trayExpanded
+                Repeater {
+                    model: SystemTray.items
 
-                    Repeater {
-                        model: SystemTray.items
+                    delegate: Rectangle {
+                        id: trayDelegate
+                        required property SystemTrayItem modelData
+                        readonly property bool isPinned: TrayService.isPinned(modelData)
 
-                        delegate: Rectangle {
-                            id: trayDelegate
-                            required property SystemTrayItem modelData
+                        visible: isPinned
+                        implicitWidth: isPinned ? 24 : 0
+                        implicitHeight: 24
+                        radius: Theme.radiusSm
+                        color: trayMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
-                            implicitWidth: 24
-                            implicitHeight: 24
-                            radius: Theme.radiusSm
-                            color: trayMouse.containsMouse ? Theme.surfaceHover : "transparent"
+                        IconImage {
+                            anchors.centerIn: parent
+                            width: 15
+                            height: 15
+                            source: modelData.icon
+                        }
 
-                            QsMenuAnchor {
-                                id: menuAnchor
-                                menu: trayDelegate.modelData.menu
-                                anchor.item: trayDelegate
-                                anchor.edges: Edges.Bottom
-                            }
-
-                            IconImage {
-                                anchors.centerIn: parent
-                                width: 15
-                                height: 15
-                                source: modelData.icon
-                            }
-
-                            MouseArea {
-                                id: trayMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: mouse => {
-                                    if (mouse.button === Qt.RightButton) {
-                                        if (modelData.hasMenu) {
-                                            menuAnchor.updateAnchor();
-                                            menuAnchor.open();
-                                        }
-                                    } else if (mouse.button === Qt.MiddleButton) {
-                                        modelData.secondaryActivate();
-                                    } else {
-                                        if (modelData.onlyMenu && modelData.hasMenu) {
-                                            menuAnchor.updateAnchor();
-                                            menuAnchor.open();
-                                        } else {
-                                            modelData.activate();
-                                        }
-                                    }
+                        MouseArea {
+                            id: trayMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton) {
+                                    TrayService.activateItem(modelData, true, true);
+                                } else if (mouse.button === Qt.MiddleButton) {
+                                    modelData.secondaryActivate();
+                                } else {
+                                    TrayService.activateItem(modelData, false, true);
                                 }
                             }
                         }
@@ -389,16 +369,16 @@ PanelWindow {
                     implicitWidth: 24
                     implicitHeight: 24
                     radius: Theme.radiusSm
-                    color: barWindow.trayExpanded
+                    color: ShellState.activePopup === "tray"
                         ? Theme.accentBg
                         : (trayToggleArea.containsMouse ? Theme.surfaceHover : "transparent")
 
                     Text {
                         anchors.centerIn: parent
-                        text: barWindow.trayExpanded ? "󰅂" : "󰅁"
+                        text: ShellState.activePopup === "tray" ? "󰅃" : "󰅀"
                         font.family: Theme.fontMono
                         font.pixelSize: 14
-                        color: barWindow.trayExpanded ? Theme.accent : Theme.textMuted
+                        color: ShellState.activePopup === "tray" ? Theme.accent : Theme.textMuted
                     }
 
                     MouseArea {
@@ -406,7 +386,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: barWindow.trayExpanded = !barWindow.trayExpanded
+                        onClicked: TrayService.openTrayList()
                     }
                 }
             }

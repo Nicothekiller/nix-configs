@@ -24,6 +24,7 @@ ShellRoot {
     NotificationDrawer {}
     WifiPopup {}
     VolumePopup {}
+    TrayPopup {}
     PowerPopup {}
     LockScreen {}
 

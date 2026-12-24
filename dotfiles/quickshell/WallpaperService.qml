@@ -47,7 +47,7 @@ Scope {
         matugenProc.command = [
             "sh",
             "-c",
-            "mkdir -p \"$HOME/.cache/quickshell\" \"$HOME/.config/gtk-3.0\" \"$HOME/.config/gtk-4.0\" \"$HOME/.config/qt5ct/colors\" \"$HOME/.config/qt6ct/colors\" \"$HOME/.local/share/color-schemes\" && matugen image \"$1\" -m dark --source-color-index 0",
+            "mkdir -p \"$HOME/.cache/quickshell\" \"$HOME/.config/gtk-3.0\" \"$HOME/.config/gtk-4.0\" \"$HOME/.config/qt5ct/colors\" \"$HOME/.config/qt6ct/colors\" \"$HOME/.local/share/color-schemes\" \"$HOME/.config/luciole\" && matugen image \"$1\" -m dark --source-color-index 0",
             "--",
             path
         ];
