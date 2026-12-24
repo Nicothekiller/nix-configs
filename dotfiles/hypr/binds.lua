@@ -1,47 +1,32 @@
 -- Keybinds (required by hyprland.lua).
 
--- Noctalia IPC shorthand.
-local ipc = "noctalia msg "
+-- Quickshell IPC shorthand.
+local ipc = "qs ipc call "
 
 -- === Application Launchers ===
 hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty"), { description = "kitty" })
 hl.bind("SUPER + E", hl.dsp.exec_cmd("luciole"), { description = "luciole" })
-hl.bind("SUPER + space", hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
-hl.bind("ALT + space", hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
-hl.bind("SUPER + V", hl.dsp.exec_cmd(ipc .. "panel-toggle clipboard"))
-hl.bind("SUPER + M", hl.dsp.exec_cmd(ipc .. "panel-toggle control-center"))
-hl.bind("SUPER + comma", hl.dsp.exec_cmd(ipc .. "settings-toggle"))
-hl.bind("SUPER + N", hl.dsp.exec_cmd(ipc .. "panel-toggle control-center"))
-hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd(ipc .. "panel-toggle clipboard"))
-hl.bind("SUPER + Y", hl.dsp.exec_cmd(ipc .. "panel-toggle wallpaper"))
-hl.bind("SUPER + TAB", hl.dsp.exec_cmd(ipc .. "window-switcher"))
-hl.bind("SUPER + O", hl.dsp.exec_cmd(ipc .. "window-switcher"))
-hl.bind("SUPER + X", hl.dsp.exec_cmd(ipc .. "panel-toggle session"))
-hl.bind("SUPER + P", hl.dsp.exec_cmd(ipc .. "panel-toggle nic/monitors:board"), { description = "Monitor Manager" })
-
--- === Cheat sheet -> settings ===
-hl.bind("SUPER + SHIFT + Slash", hl.dsp.exec_cmd(ipc .. "settings-toggle"))
+hl.bind("SUPER + space", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
+hl.bind("ALT + space", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
+hl.bind("SUPER + N", hl.dsp.exec_cmd(ipc .. "shell toggleNotifications"))
+hl.bind("SUPER + Y", hl.dsp.exec_cmd(ipc .. "shell toggleWallpaper"))
+hl.bind("SUPER + X", hl.dsp.exec_cmd(ipc .. "shell togglePower"))
 
 -- === Security ===
-hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd(ipc .. "session lock"))
+hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd(ipc .. "shell lock"))
 hl.bind("SUPER + SHIFT + E", hl.dsp.exit())
-hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd(ipc .. "panel-toggle control-center"))
 
 -- === Audio Controls ===
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(ipc .. "volume-up 3"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(ipc .. "volume-down 3"), { locked = true, repeating = true })
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd(ipc .. "volume-mute"), { locked = true })
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd(ipc .. "mic-mute"), { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd(ipc .. "media toggle"), { locked = true })
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(ipc .. "media toggle"), { locked = true })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd(ipc .. "media previous"), { locked = true })
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd(ipc .. "media next"), { locked = true })
-hl.bind("CTRL + XF86AudioRaiseVolume", hl.dsp.exec_cmd(ipc .. "media next"), { locked = true, repeating = true })
-hl.bind("CTRL + XF86AudioLowerVolume", hl.dsp.exec_cmd(ipc .. "media previous"), { locked = true, repeating = true })
-
--- === Brightness Controls ===
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd(ipc .. "brightness-up"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(ipc .. "brightness-down"), { locked = true, repeating = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 3%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 3%-"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
+hl.bind("CTRL + XF86AudioRaiseVolume", hl.dsp.exec_cmd("playerctl next"), { locked = true, repeating = true })
+hl.bind("CTRL + XF86AudioLowerVolume", hl.dsp.exec_cmd("playerctl previous"), { locked = true, repeating = true })
 
 -- === Hyprland Window Management ===
 hl.bind("SUPER + Q", hl.dsp.window.close())
@@ -181,19 +166,11 @@ hl.bind("SUPER + equal", hl.dsp.window.resize({ x = 100, y = 0, relative = true 
 hl.bind("SUPER + SHIFT + minus", hl.dsp.window.resize({ x = 0, y = -100, relative = true }), { repeating = true })
 hl.bind("SUPER + SHIFT + equal", hl.dsp.window.resize({ x = 0, y = 100, relative = true }), { repeating = true })
 
--- === Screenshots ===
-hl.bind("Print", hl.dsp.exec_cmd(ipc .. "screenshot-region"))
-hl.bind("CTRL + Print", hl.dsp.exec_cmd(ipc .. "screenshot-fullscreen"))
-hl.bind("ALT + Print", hl.dsp.exec_cmd(ipc .. "screenshot-fullscreen"))
-
 -- === System Controls (Hyprland native) ===
 hl.bind("SUPER + SHIFT + P", hl.dsp.dpms({ action = "toggle" }))
 hl.bind("XF86Calculator", hl.dsp.exec_cmd("kcalc"))
 
--- Power button opens the Noctalia session panel instead of powering off.
+-- Power button opens the Quickshell power menu instead of powering off.
 -- logind is blocked via systemd-inhibit on hyprland.start, and without
 -- the `locked` flag this bind stays inactive on the lock screen.
-hl.bind("XF86PowerOff", hl.dsp.exec_cmd(ipc .. "panel-toggle session"))
-
--- === Noctalia recommended additional binds (docs) ===
-hl.bind("ALT + Tab", hl.dsp.exec_cmd(ipc .. "window-switcher"))
+hl.bind("XF86PowerOff", hl.dsp.exec_cmd(ipc .. "shell togglePower"))

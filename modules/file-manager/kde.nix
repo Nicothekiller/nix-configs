@@ -18,7 +18,7 @@
     qt.kde.settings = {
       "kdeglobals".General.TerminalApplication = "kitty";
       "kdeglobals".General.TerminalService = null;
-      "kdeglobals".UiSettings.ColorScheme = "noctalia";
+      "kdeglobals".UiSettings.ColorScheme = "Matugen";
       "kdeglobals".Icons.Theme = "breeze-dark";
       "kcminputrc".Mouse.cursorTheme = "breeze_cursors";
       "kcminputrc".Mouse.cursorSize = 24;

@@ -31,19 +31,13 @@ hl.window_rule({
 })
 hl.window_rule({ match = { class = "^(zoom)$" }, float = true })
 hl.window_rule({ match = { title = "^(KCalc)$" }, float = true })
-hl.window_rule({
-  match = { class = "dev.noctalia.Noctalia" },
-  float = true,
-  size = { 1080, 920 },
-})
 
 hl.layer_rule({
-  name = "noctalia",
+  name = "quickshell",
   match = {
-    namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$",
+    namespace = "^quickshell-(bar|popup|notifications|launcher|osd)$",
   },
   no_anim = true,
   ignore_alpha = 0.5,
   blur = true,
-  blur_popups = true,
 })
