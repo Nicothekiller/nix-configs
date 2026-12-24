@@ -24,7 +24,7 @@ output_path = "~/.config/qt5ct/colors/matugen.conf"
 [templates.kde]
 input_path = "~/.config/matugen/templates/kde.colors"
 output_path = "~/.local/share/color-schemes/Matugen.colors"
-post_hook = "sh -c 'g=\"$HOME/.config/kdeglobals\"; c=\"$HOME/.local/share/color-schemes/Matugen.colors\"; tmp=\"$g.tmp\"; { [ -f \"$g\" ] && awk \"/^\\[/ { skip = (/^\\[(ColorEffects:|Colors:|WM\\])/) } !skip && !/^(AccentColor|ColorScheme|ColorSchemeHash)=/ { print }\" \"$g\"; echo; awk \"/^\\[/ { skip = (/^\\[General\\]/) } !skip { print }\" \"$c\"; } > \"$tmp\" && mv \"$tmp\" \"$g\" && kwriteconfig6 --file kdeglobals --group General --key ColorScheme Matugen' || true"
+post_hook = "sh -c 'g=\"$HOME/.config/kdeglobals\"; c=\"$HOME/.local/share/color-schemes/Matugen.colors\"; tmp=\"$g.tmp\"; { [ -f \"$g\" ] && awk \"/^\\[/ { skip = (/^\\[(ColorEffects:|Colors:|WM\\])/) } !skip && !/^(AccentColor|ColorScheme|ColorSchemeHash|Name)=/ { print }\" \"$g\"; echo; awk \"/^\\[/ { skip = (/^\\[General\\]/) } !skip { print }\" \"$c\"; } > \"$tmp\" && mv \"$tmp\" \"$g\" && kwriteconfig6 --file kdeglobals --group General --key ColorScheme Matugen && kwriteconfig6 --file kdeglobals --group General --key Name Matugen && kwriteconfig6 --file kdeglobals --group UiSettings --key ColorScheme Matugen' || true"
 
 [templates.hyprland]
 input_path = "~/.config/matugen/templates/hyprland.lua"
