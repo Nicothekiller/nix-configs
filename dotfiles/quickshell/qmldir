@@ -6,6 +6,7 @@ singleton NetworkService 1.0 NetworkService.qml
 singleton TrayService 1.0 TrayService.qml
 singleton ClipboardService 1.0 ClipboardService.qml
 singleton OsdService 1.0 OsdService.qml
+singleton MonitorService 1.0 MonitorService.qml
 WallpaperLayer 1.0 WallpaperLayer.qml
 Bar 1.0 Bar.qml
 LauncherPopup 1.0 LauncherPopup.qml
@@ -22,4 +23,6 @@ ClockPopup 1.0 ClockPopup.qml
 MediaPopup 1.0 MediaPopup.qml
 TrayPopup 1.0 TrayPopup.qml
 PowerPopup 1.0 PowerPopup.qml
+MonitorPopup 1.0 MonitorPopup.qml
+MonitorIdentifyOverlay 1.0 MonitorIdentifyOverlay.qml
 LockScreen 1.0 LockScreen.qml

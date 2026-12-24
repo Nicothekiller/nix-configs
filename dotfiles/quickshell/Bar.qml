@@ -460,6 +460,49 @@ PanelWindow {
                 color: Theme.border
             }
 
+            // Displays / Monitor Manager Button
+            Rectangle {
+                implicitWidth: monRow.implicitWidth + 12
+                implicitHeight: 26
+                radius: Theme.radiusSm
+                color: ShellState.activePopup === "monitors"
+                    ? Theme.accentBg
+                    : (monMouse.containsMouse ? Theme.surfaceHover : "transparent")
+
+                Row {
+                    id: monRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        text: "󰍹"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 14
+                        color: ShellState.activePopup === "monitors" || MonitorService.confirmPending
+                            ? Theme.accent
+                            : Theme.textMuted
+                    }
+
+                    Text {
+                        visible: MonitorService.monitors.length > 1
+                        text: MonitorService.monitors.length
+                        font.family: Theme.fontMono
+                        font.pixelSize: 10
+                        font.bold: true
+                        color: ShellState.activePopup === "monitors" ? Theme.accent : Theme.textMuted
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: monMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellState.toggle("monitors")
+                }
+            }
+
             // Notifications Button
             Rectangle {
                 implicitWidth: notifRow.implicitWidth + 12

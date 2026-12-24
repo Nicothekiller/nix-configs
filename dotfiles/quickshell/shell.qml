@@ -15,6 +15,12 @@ ShellRoot {
         Bar {}
     }
 
+    // Identify badges on every monitor when triggered from MonitorPopup
+    Variants {
+        model: Quickshell.screens
+        MonitorIdentifyOverlay {}
+    }
+
     // Floating notification toasts & top OSD
     NotificationToasts {}
     OsdPopup {}
@@ -32,6 +38,7 @@ ShellRoot {
     MediaPopup {}
     TrayPopup {}
     PowerPopup {}
+    MonitorPopup {}
     LockScreen {}
 
     // IPC endpoints for Hyprland keybinds: `qs ipc call shell <fn>`
@@ -66,6 +73,10 @@ ShellRoot {
 
         function togglePower(): void {
             ShellState.toggle("power");
+        }
+
+        function toggleMonitors(): void {
+            ShellState.toggle("monitors");
         }
 
         function lock(): void {

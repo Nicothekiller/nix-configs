@@ -11,6 +11,7 @@ hl.bind("ALT + space", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd(ipc .. "shell toggleNotifications"))
 hl.bind("SUPER + V", hl.dsp.exec_cmd(ipc .. "shell toggleClipboard"))
 hl.bind("SUPER + Y", hl.dsp.exec_cmd(ipc .. "shell toggleWallpaper"))
+hl.bind("SUPER + P", hl.dsp.exec_cmd(ipc .. "shell toggleMonitors"))
 hl.bind("SUPER + X", hl.dsp.exec_cmd(ipc .. "shell togglePower"))
 
 -- === Security ===

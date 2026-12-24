@@ -26,6 +26,13 @@
       recursive = true;
     };
 
+    # Mask the nm-applet XDG autostart entry so only nm-connection-editor is
+    # available as an app without the duplicate tray icon / notifications.
+    xdg.configFile."autostart/nm-applet.desktop".text = ''
+      [Desktop Entry]
+      Hidden=true
+    '';
+
     services.hyprpolkitagent.enable = true;
 
     services.cliphist = {
