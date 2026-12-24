@@ -90,7 +90,9 @@ ShellRoot {
             // Wallpaper backdrop
             Image {
                 anchors.fill: parent
-                source: root.wallpaperPath ? ("file://" + root.wallpaperPath) : ""
+                source: root.wallpaperPath
+                    ? ("file://" + root.wallpaperPath.split("/").map(encodeURIComponent).join("/"))
+                    : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true

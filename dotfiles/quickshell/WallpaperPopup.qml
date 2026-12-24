@@ -58,7 +58,7 @@ ShellPopup {
                     Image {
                         anchors.fill: parent
                         anchors.margins: isCurrent ? 2 : 1
-                        source: "file://" + modelData.split("/").map(encodeURIComponent).join("/")
+                        source: WallpaperService.toFileUrl(modelData)
                         fillMode: Image.PreserveAspectCrop
                         sourceSize.width: 240
                         sourceSize.height: 150

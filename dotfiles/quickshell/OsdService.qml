@@ -2,9 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
-import Quickshell.Bluetooth
 
 Scope {
     id: root
@@ -65,37 +63,16 @@ Scope {
         hideTimer.restart();
     }
 
-    // === Volume & Microphone (PipeWire) ===
-    PwObjectTracker {
-        objects: {
-            const list = [];
-            if (Pipewire.defaultAudioSink)
-                list.push(Pipewire.defaultAudioSink);
-            if (Pipewire.defaultAudioSource)
-                list.push(Pipewire.defaultAudioSource);
-            return list;
-        }
-    }
-
-    readonly property var audioSink: Pipewire.defaultAudioSink
-    readonly property var audioSource: Pipewire.defaultAudioSource
-
+    // === Volume & Microphone (PipeWire via SystemState) ===
     function showVolumeOsd() {
-        if (!ready || !enableVolume || !audioSink || !audioSink.audio)
+        if (!ready || !enableVolume || ShellState.activePopup === "volume" || !SystemState.audioSink || !SystemState.audioSink.audio)
             return;
-        const muted = audioSink.audio.muted;
-        const vol = audioSink.audio.volume;
-        const pct = Math.round(vol * 100);
-        let glyph = "󰕾";
-        if (muted || pct === 0)
-            glyph = "󰝟";
-        else if (pct < 35)
-            glyph = "󰕿";
-        else if (pct < 70)
-            glyph = "󰖀";
+        const muted = SystemState.audioMuted;
+        const vol = SystemState.audioVolume;
+        const pct = SystemState.audioPercent;
 
         show({
-            icon: glyph,
+            icon: SystemState.volumeGlyph(muted, pct),
             title: muted ? "Volume Muted" : "Volume",
             tone: muted ? "danger" : "accent",
             hasProgress: true,
@@ -105,7 +82,7 @@ Scope {
     }
 
     Connections {
-        target: root.audioSink ? root.audioSink.audio : null
+        target: SystemState.audioSink ? SystemState.audioSink.audio : null
         function onVolumeChanged() {
             root.showVolumeOsd();
         }
@@ -115,11 +92,11 @@ Scope {
     }
 
     Connections {
-        target: root.audioSource ? root.audioSource.audio : null
+        target: SystemState.audioSource ? SystemState.audioSource.audio : null
         function onMutedChanged() {
-            if (!root.ready || !root.enableMic || !root.audioSource || !root.audioSource.audio)
+            if (!root.ready || !root.enableMic || !SystemState.audioSource || !SystemState.audioSource.audio)
                 return;
-            const muted = root.audioSource.audio.muted;
+            const muted = SystemState.audioSource.audio.muted;
             root.show({
                 icon: muted ? "󰍭" : "󰍬",
                 title: muted ? "Microphone Muted" : "Microphone Active",
@@ -166,16 +143,13 @@ Scope {
         }
     }
 
-    // === Power / Charger & Low Battery (UPower) ===
-    readonly property var batDevice: UPower.displayDevice
-    readonly property bool hasBattery: batDevice && batDevice.ready && batDevice.isLaptopBattery && batDevice.isPresent
-
+    // === Power / Charger & Low Battery (UPower via SystemState) ===
     Connections {
         target: UPower
         function onOnBatteryChanged() {
-            if (!root.ready || !root.enablePower || !root.hasBattery)
+            if (!root.ready || !root.enablePower || !SystemState.hasBattery)
                 return;
-            const pct = Math.round(root.batDevice.percentage * 100);
+            const pct = SystemState.batPercent;
             if (UPower.onBattery) {
                 root.show({
                     icon: "󰚦",
@@ -198,11 +172,11 @@ Scope {
     }
 
     Connections {
-        target: root.batDevice
+        target: SystemState.batDevice
         function onPercentageChanged() {
-            if (!root.ready || !root.enableLowBattery || !root.hasBattery)
+            if (!root.ready || !root.enableLowBattery || !SystemState.hasBattery)
                 return;
-            const pct = Math.round(root.batDevice.percentage * 100);
+            const pct = SystemState.batPercent;
             if (!UPower.onBattery || pct > 20) {
                 root.lastLowBatWarned = 100;
                 return;
@@ -278,7 +252,7 @@ Scope {
     Process {
         id: usbMonitor
         command: ["udevadm", "monitor", "--udev", "--subsystem-match=usb", "--property"]
-        running: true
+        running: root.enableUsb
         stdout: SplitParser {
             onRead: line => {
                 const trimmed = line.trim();
@@ -301,7 +275,9 @@ Scope {
 
     // === Bluetooth Device Connect / Disconnect ===
     Variants {
-        model: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.devices : []
+        model: SystemState.btAdapter && SystemState.btAdapter.devices
+            ? SystemState.btAdapter.devices.values
+            : []
 
         Scope {
             required property var modelData

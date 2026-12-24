@@ -14,6 +14,34 @@ Scope {
     property var networks: []
     property bool scanning: false
 
+    function signalGlyph(sig) {
+        if (sig >= 75)
+            return "󰤨";
+        if (sig >= 50)
+            return "󰤥";
+        if (sig >= 25)
+            return "󰤢";
+        return "󰤟";
+    }
+
+    function splitNmcliLine(line) {
+        const parts = [];
+        let cur = "";
+        for (let i = 0; i < line.length; i++) {
+            if (line[i] === "\\" && i + 1 < line.length && (line[i + 1] === ":" || line[i + 1] === "\\")) {
+                cur += line[i + 1];
+                i++;
+            } else if (line[i] === ":") {
+                parts.push(cur);
+                cur = "";
+            } else {
+                cur += line[i];
+            }
+        }
+        parts.push(cur);
+        return parts;
+    }
+
     function refresh() {
         if (!statusProc.running)
             statusProc.running = true;
@@ -66,11 +94,11 @@ Scope {
         onTriggered: root.refresh()
     }
 
-    // Low-frequency fallback to keep Wi-Fi signal strength fresh
+    // Low-frequency fallback to keep Wi-Fi signal strength fresh (only while on Wi-Fi)
     Timer {
         interval: 30000
         repeat: true
-        running: true
+        running: root.wifiEnabled && root.connectionType === "wifi"
         onTriggered: root.refresh()
     }
 
@@ -93,7 +121,7 @@ Scope {
             "radio=$(nmcli -t -f WIFI g 2>/dev/null | head -n1); " +
             "echo \"RADIO:$radio\"; " +
             "nmcli -t -f TYPE,STATE,CONNECTION dev 2>/dev/null; " +
-            "nmcli -t -f ACTIVE,SSID,SIGNAL dev wifi 2>/dev/null | grep '^yes:' | head -n1 | sed 's/^/WIFI:/'"
+            "nmcli -t -f ACTIVE,SSID,SIGNAL dev wifi list --rescan no 2>/dev/null | grep '^yes:' | head -n1 | sed 's/^/WIFI:/'"
         ]
         running: true
 
@@ -101,8 +129,8 @@ Scope {
             waitForEnd: true
             onStreamFinished: {
                 let wifiOn = true;
-                let connType = "none";
-                let connName = "";
+                let ethName = "";
+                let wifiName = "";
                 let sig = 0;
 
                 const lines = text.split("\n");
@@ -111,29 +139,29 @@ Scope {
                     if (line.startsWith("RADIO:")) {
                         wifiOn = line.slice(6).toLowerCase() === "enabled";
                     } else if (line.startsWith("WIFI:")) {
-                        const parts = line.slice(5).split(":");
+                        const parts = root.splitNmcliLine(line.slice(5));
                         if (parts.length >= 3) {
-                            connType = "wifi";
-                            connName = parts[1];
+                            wifiName = parts[1];
                             sig = parseInt(parts[2], 10) || 0;
                         }
-                    } else if (line.indexOf(":connected:") !== -1) {
-                        const parts = line.split(":");
-                        if (parts[0] === "ethernet" && connType === "none") {
-                            connType = "ethernet";
-                            connName = parts.slice(2).join(":");
-                        } else if (parts[0] === "wifi" && connType === "none") {
-                            connType = "wifi";
-                            connName = parts.slice(2).join(":");
+                    } else {
+                        const parts = root.splitNmcliLine(line);
+                        if (parts.length >= 3 && parts[1] === "connected") {
+                            if (parts[0] === "ethernet" && ethName === "") {
+                                ethName = parts[2];
+                            } else if (parts[0] === "wifi" && wifiName === "") {
+                                wifiName = parts[2];
+                            }
                         }
                     }
                 }
 
+                const connType = ethName !== "" ? "ethernet" : (wifiName !== "" ? "wifi" : "none");
                 root.wifiEnabled = wifiOn;
                 root.connectionType = connType;
                 root.connected = (connType !== "none");
-                root.ssid = connName;
-                root.signal = sig;
+                root.ssid = connType === "ethernet" ? ethName : wifiName;
+                root.signal = connType === "wifi" ? sig : 0;
             }
         }
     }
@@ -153,7 +181,7 @@ Scope {
                     const line = lines[i].trim();
                     if (!line)
                         continue;
-                    const parts = line.split(":");
+                    const parts = root.splitNmcliLine(line);
                     if (parts.length < 4)
                         continue;
                     const active = parts[0] === "yes";
@@ -175,5 +203,6 @@ Scope {
                 root.scanning = false;
             }
         }
+        onExited: root.scanning = false
     }
 }

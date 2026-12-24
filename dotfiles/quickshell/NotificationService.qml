@@ -49,16 +49,50 @@ Scope {
         }
     }
 
+    property var _expireTimers: ({})
+
+    Component {
+        id: expireTimerComponent
+        Timer {
+            repeat: false
+            running: false
+        }
+    }
+
     QtObject {
         id: expireHelper
 
+        function cancel(notifId) {
+            const existing = root._expireTimers[notifId];
+            if (existing) {
+                existing.stop();
+                existing.destroy();
+                delete root._expireTimers[notifId];
+            }
+        }
+
+        function clearAll() {
+            const keys = Object.keys(root._expireTimers);
+            for (let i = 0; i < keys.length; i++) {
+                const t = root._expireTimers[keys[i]];
+                if (t) {
+                    t.stop();
+                    t.destroy();
+                }
+            }
+            root._expireTimers = {};
+        }
+
         function schedule(notifId, ms) {
-            const t = Qt.createQmlObject(
-                'import QtQuick; Timer { repeat: false; running: false }',
-                root
-            );
-            t.interval = Math.max(1500, Math.min(ms, 15000));
+            cancel(notifId);
+            const t = expireTimerComponent.createObject(root, {
+                interval: Math.max(1500, Math.min(ms, 15000))
+            });
+            if (!t)
+                return;
+            root._expireTimers[notifId] = t;
             t.triggered.connect(() => {
+                delete root._expireTimers[notifId];
                 root.removePopupById(notifId);
                 t.destroy();
             });
@@ -67,6 +101,7 @@ Scope {
     }
 
     function removePopupById(notifId) {
+        expireHelper.cancel(notifId);
         popups = popups.filter(item => item.id !== notifId);
     }
 
@@ -83,6 +118,7 @@ Scope {
     }
 
     function clearAll() {
+        expireHelper.clearAll();
         for (let i = 0; i < history.length; i++) {
             if (history[i].notification) {
                 history[i].notification.dismiss();

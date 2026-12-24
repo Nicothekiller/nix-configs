@@ -1,5 +1,6 @@
 singleton Theme 1.0 Theme.qml
 singleton ShellState 1.0 ShellState.qml
+singleton SystemState 1.0 SystemState.qml
 singleton WallpaperService 1.0 WallpaperService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton NetworkService 1.0 NetworkService.qml
@@ -10,6 +11,7 @@ singleton MonitorService 1.0 MonitorService.qml
 WallpaperLayer 1.0 WallpaperLayer.qml
 ShellPopup 1.0 ShellPopup.qml
 ActionChip 1.0 ActionChip.qml
+SeekSlider 1.0 SeekSlider.qml
 Bar 1.0 Bar.qml
 LauncherPopup 1.0 LauncherPopup.qml
 WallpaperPopup 1.0 WallpaperPopup.qml
@@ -26,5 +28,8 @@ MediaPopup 1.0 MediaPopup.qml
 TrayPopup 1.0 TrayPopup.qml
 PowerPopup 1.0 PowerPopup.qml
 MonitorPopup 1.0 MonitorPopup.qml
+MonitorCanvas 1.0 MonitorCanvas.qml
+MonitorSettingsTab 1.0 MonitorSettingsTab.qml
+MonitorWorkspacesTab 1.0 MonitorWorkspacesTab.qml
 MonitorIdentifyOverlay 1.0 MonitorIdentifyOverlay.qml
 LockScreen 1.0 LockScreen.qml

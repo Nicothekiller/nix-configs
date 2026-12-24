@@ -8,7 +8,14 @@ Scope {
 
     property var wallpapers: []
     property string currentPath: ""
+    readonly property string currentUrl: toFileUrl(currentPath)
     property int intervalMs: 1800000 // 30 minutes
+
+    function toFileUrl(path) {
+        if (!path || path === "")
+            return "";
+        return "file://" + path.split("/").map(encodeURIComponent).join("/");
+    }
 
     function reload() {
         scanProc.running = false;

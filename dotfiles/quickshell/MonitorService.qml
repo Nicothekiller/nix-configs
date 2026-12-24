@@ -315,11 +315,16 @@ Scope {
         identifyTimer.restart();
     }
 
-    function refresh() {
+    function refresh(includeSaved) {
         if (!monitorsProc.running)
             monitorsProc.running = true;
         if (!workspacesProc.running)
             workspacesProc.running = true;
+        if (includeSaved)
+            checkSaved();
+    }
+
+    function checkSaved() {
         if (!checkSavedProc.running)
             checkSavedProc.running = true;
     }
@@ -328,7 +333,7 @@ Scope {
         refreshDebounce.restart();
     }
 
-    // Event-driven Hyprland IPC listener (zero blind polling)
+    // Event-driven Hyprland IPC listener (only polls hyprctl when relevant)
     Connections {
         target: Hyprland
 
@@ -341,11 +346,13 @@ Scope {
                 // Physical topology check happens in monitorsProc using the connected output
                 // name set, so disabling/re-enabling a monitor won't wipe the revert countdown.
                 root.topologyRevision++;
-                root.scheduleRefresh();
-            } else if (n === "configreloaded" || n === "focusedmon"
-                    || n === "workspace" || n === "workspacev2"
-                    || n === "createworkspace" || n === "destroyworkspace"
-                    || n === "moveworkspace" || n === "moveworkspacev2") {
+                if (ShellState.activePopup === "monitors" || root.confirmPending)
+                    root.scheduleRefresh();
+            } else if (ShellState.activePopup === "monitors"
+                    && (n === "configreloaded" || n === "focusedmon"
+                        || n === "workspace" || n === "workspacev2"
+                        || n === "createworkspace" || n === "destroyworkspace"
+                        || n === "moveworkspace" || n === "moveworkspacev2")) {
                 root.scheduleRefresh();
             }
         }
@@ -550,5 +557,5 @@ Scope {
         }
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: checkSaved()
 }

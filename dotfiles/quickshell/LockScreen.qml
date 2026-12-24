@@ -11,12 +11,6 @@ Scope {
     property bool submitting: false
     readonly property string username: Quickshell.env("USER") || "nic"
 
-    function toFileUrl(path) {
-        if (!path || path === "")
-            return "";
-        return "file://" + path.split("/").map(encodeURIComponent).join("/");
-    }
-
     function submitPassword(pass) {
         if (submitting || !pam.responseRequired)
             return;
@@ -33,8 +27,10 @@ Scope {
         }
     }
 
-    Component.onCompleted: syncLockFile(ShellState.locked)
-    Component.onDestruction: syncLockFile(false)
+    Component.onDestruction: {
+        if (ShellState.locked)
+            syncLockFile(false);
+    }
 
     Connections {
         target: ShellState
@@ -69,11 +65,6 @@ Scope {
         }
     }
 
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
-
     WlSessionLock {
         id: sessionLock
         locked: ShellState.locked
@@ -84,7 +75,7 @@ Scope {
             // Current wallpaper backdrop
             Image {
                 anchors.fill: parent
-                source: root.toFileUrl(WallpaperService.currentPath)
+                source: WallpaperService.currentUrl
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
@@ -108,7 +99,7 @@ Scope {
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: Qt.formatDateTime(clock.date, "HH:mm")
+                        text: Qt.formatDateTime(SystemState.clockDate, "HH:mm")
                         font.family: Theme.fontMono
                         font.pixelSize: 56
                         font.weight: Font.Light
@@ -117,7 +108,7 @@ Scope {
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
+                        text: Qt.formatDateTime(SystemState.clockDate, "dddd, MMMM d")
                         font.family: Theme.fontSans
                         font.pixelSize: 14
                         color: Theme.textMuted

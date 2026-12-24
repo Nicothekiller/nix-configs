@@ -112,7 +112,7 @@ ShellPopup {
                     spacing: 8
 
                     Text {
-                        text: modelData.signal >= 75 ? "󰤨" : (modelData.signal >= 50 ? "󰤥" : (modelData.signal >= 25 ? "󰤢" : "󰤟"))
+                        text: NetworkService.signalGlyph(modelData.signal)
                         font.family: Theme.fontMono
                         font.pixelSize: 13
                         color: modelData.active ? Theme.accent : Theme.textMuted

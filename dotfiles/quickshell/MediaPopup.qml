@@ -16,15 +16,9 @@ ShellPopup {
     readonly property var players: Mpris.players.values
 
     readonly property var activePlayer: {
-        if (players.length === 0)
-            return null;
         if (selectedIndex >= 0 && selectedIndex < players.length)
             return players[selectedIndex];
-        for (let i = 0; i < players.length; i++) {
-            if (players[i] && players[i].playbackState === MprisPlaybackState.Playing)
-                return players[i];
-        }
-        return players[0];
+        return SystemState.activePlayer;
     }
 
     function syncPosition() {
@@ -207,61 +201,21 @@ ShellPopup {
             Layout.fillWidth: true
             spacing: 4
 
-            Item {
-                id: seekBar
+            SeekSlider {
                 Layout.fillWidth: true
                 implicitHeight: 16
-
-                readonly property real ratio: root.activePlayer && root.activePlayer.length > 0
-                    ? Math.max(0, Math.min(1, root.displayPosition / root.activePlayer.length))
+                trackHeight: 5
+                thumbSize: 11
+                value: root.activePlayer && root.activePlayer.length > 0
+                    ? (root.displayPosition / root.activePlayer.length)
                     : 0
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 5
-                    radius: 3
-                    color: Theme.surfaceAlt
-
-                    Rectangle {
-                        width: seekBar.ratio * parent.width
-                        height: parent.height
-                        radius: 3
-                        color: Theme.accent
-                    }
-                }
-
-                Rectangle {
-                    visible: root.activePlayer && root.activePlayer.canSeek
-                    width: 11
-                    height: 11
-                    radius: 6
-                    y: (parent.height - height) / 2
-                    x: seekBar.ratio * (parent.width - width)
-                    color: Theme.text
-                    border.width: 2
-                    border.color: Theme.bgSolid
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: root.activePlayer !== null && root.activePlayer.canSeek
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-
-                    function seekTo(mx) {
-                        if (!root.activePlayer || !root.activePlayer.canSeek || root.activePlayer.length <= 0)
-                            return;
-                        const target = Math.max(0, Math.min(1, mx / width)) * root.activePlayer.length;
-                        root.activePlayer.position = target;
-                        root.displayPosition = target;
-                    }
-
-                    onPressed: mouse => seekTo(mouse.x)
-                    onPositionChanged: mouse => {
-                        if (pressed)
-                            seekTo(mouse.x);
-                    }
+                interactive: root.activePlayer !== null && root.activePlayer.canSeek
+                onMoved: ratio => {
+                    if (!root.activePlayer || !root.activePlayer.canSeek || root.activePlayer.length <= 0)
+                        return;
+                    const target = ratio * root.activePlayer.length;
+                    root.activePlayer.position = target;
+                    root.displayPosition = target;
                 }
             }
 
