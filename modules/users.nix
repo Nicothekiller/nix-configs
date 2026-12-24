@@ -7,7 +7,7 @@
     users.users.nic = {
       isNormalUser = true;
       description = "nic";
-      initialPassword = "test";
+      # initialPassword = "test";
       createHome = true;
       extraGroups = [
         "networkmanager"
