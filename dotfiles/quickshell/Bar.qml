@@ -379,6 +379,36 @@ PanelWindow {
                 color: Theme.border
             }
 
+            // Tailscale Button (left-click: popup, right-click: toggle on/off)
+            BarButton {
+                active: ShellState.activePopup === "tailscale"
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        TailscaleService.toggle();
+                    } else {
+                        ShellState.toggle("tailscale");
+                        if (ShellState.activePopup === "tailscale")
+                            TailscaleService.refresh();
+                    }
+                }
+
+                Text {
+                    text: "󰖂"
+                    font.family: Theme.fontMono
+                    font.pixelSize: 14
+                    color: {
+                        if (TailscaleService.hasError)
+                            return Theme.danger;
+                        if (TailscaleService.busy)
+                            return Theme.warn;
+                        if (TailscaleService.connected)
+                            return ShellState.activePopup === "tailscale" ? Theme.accent : Theme.text;
+                        return Theme.textDim;
+                    }
+                }
+            }
+
             // Notifications Button
             BarButton {
                 active: ShellState.activePopup === "notifications"

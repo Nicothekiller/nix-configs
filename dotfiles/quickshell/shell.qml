@@ -33,6 +33,7 @@ ShellRoot {
     LazyLoader { active: ShellState.activePopup === "wallpaper"; WallpaperPopup {} }
     LazyLoader { active: ShellState.activePopup === "notifications"; NotificationDrawer {} }
     LazyLoader { active: ShellState.activePopup === "wifi"; WifiPopup {} }
+    LazyLoader { active: ShellState.activePopup === "tailscale"; TailscalePopup {} }
     LazyLoader { active: ShellState.activePopup === "bluetooth"; BluetoothPopup {} }
     LazyLoader { active: ShellState.activePopup === "volume"; VolumePopup {} }
     LazyLoader { active: ShellState.activePopup === "battery"; BatteryPopup {} }
@@ -79,6 +80,12 @@ ShellRoot {
 
         function toggleMonitors(): void {
             ShellState.toggle("monitors");
+        }
+
+        function toggleTailscale(): void {
+            ShellState.toggle("tailscale");
+            if (ShellState.activePopup === "tailscale")
+                TailscaleService.refresh();
         }
 
         function lock(): void {
