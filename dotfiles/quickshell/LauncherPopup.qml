@@ -25,6 +25,9 @@ PanelWindow {
 
     property string query: ""
     property int selectedIndex: 0
+    property bool keyboardNav: true
+    property real lastPointerX: -1
+    property real lastPointerY: -1
 
     readonly property var filteredApps: {
         const q = query.trim().toLowerCase();
@@ -49,6 +52,9 @@ PanelWindow {
         if (visible) {
             query = "";
             selectedIndex = 0;
+            keyboardNav = true;
+            lastPointerX = -1;
+            lastPointerY = -1;
             searchInput.text = "";
             searchInput.forceActiveFocus();
         }
@@ -63,6 +69,7 @@ PanelWindow {
 
     // Backdrop click to dismiss
     Rectangle {
+        id: backdrop
         anchors.fill: parent
         color: "#66000000"
 
@@ -127,6 +134,7 @@ PanelWindow {
                         onTextChanged: {
                             root.query = text;
                             root.selectedIndex = 0;
+                            root.keyboardNav = true;
                         }
 
                         Keys.onEscapePressed: ShellState.closeAll()
@@ -134,12 +142,14 @@ PanelWindow {
                         Keys.onEnterPressed: root.launchSelected()
                         Keys.onDownPressed: {
                             if (root.filteredApps.length > 0) {
+                                root.keyboardNav = true;
                                 root.selectedIndex = Math.min(root.filteredApps.length - 1, root.selectedIndex + 1);
                                 appList.positionViewAtIndex(root.selectedIndex, ListView.Contain);
                             }
                         }
                         Keys.onUpPressed: {
                             if (root.filteredApps.length > 0) {
+                                root.keyboardNav = true;
                                 root.selectedIndex = Math.max(0, root.selectedIndex - 1);
                                 appList.positionViewAtIndex(root.selectedIndex, ListView.Contain);
                             }
@@ -175,7 +185,7 @@ PanelWindow {
                     radius: Theme.radiusSm
                     color: index === root.selectedIndex
                         ? Theme.accentBg
-                        : (itemArea.containsMouse ? Theme.surfaceHover : "transparent")
+                        : (!root.keyboardNav && itemArea.containsMouse ? Theme.surfaceHover : "transparent")
                     border.width: index === root.selectedIndex ? 1 : 0
                     border.color: Theme.accent
 
@@ -222,7 +232,20 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: root.selectedIndex = index
+                        onPositionChanged: mouse => {
+                            const pt = itemArea.mapToItem(backdrop, mouse.x, mouse.y);
+                            if (root.lastPointerX < 0) {
+                                root.lastPointerX = pt.x;
+                                root.lastPointerY = pt.y;
+                                return;
+                            }
+                            if (Math.abs(pt.x - root.lastPointerX) > 2 || Math.abs(pt.y - root.lastPointerY) > 2) {
+                                root.lastPointerX = pt.x;
+                                root.lastPointerY = pt.y;
+                                root.keyboardNav = false;
+                                root.selectedIndex = index;
+                            }
+                        }
                         onClicked: {
                             modelData.execute();
                             ShellState.closeAll();

@@ -6,6 +6,8 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
+import Quickshell.Bluetooth
 import Quickshell.Widgets
 
 PanelWindow {
@@ -28,6 +30,12 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: "transparent"
 
+    // Keep screen awake when idle inhibit is toggled on (paused while locked so DPMS off still works).
+    IdleInhibitor {
+        window: barWindow
+        enabled: ShellState.idleInhibited && !ShellState.locked
+    }
+
     // Track default PipeWire sink so volume/muted stay reactive.
     PwObjectTracker {
         objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
@@ -37,15 +45,38 @@ PanelWindow {
     readonly property bool audioMuted: audioSink && audioSink.audio ? audioSink.audio.muted : false
     readonly property int audioPercent: audioSink && audioSink.audio ? Math.round(audioSink.audio.volume * 100) : 0
 
-    // Find the first actively playing MPRIS player; null hides the widget.
+    // Battery state
+    readonly property var batDevice: UPower.displayDevice
+    readonly property bool hasBattery: batDevice && batDevice.ready && batDevice.isLaptopBattery && batDevice.isPresent
+    readonly property int batPercent: hasBattery ? Math.round(batDevice.percentage * 100) : 0
+    readonly property bool batCharging: hasBattery
+        && (batDevice.state === UPowerDeviceState.Charging || batDevice.state === UPowerDeviceState.PendingCharge)
+
+    // Bluetooth state
+    readonly property var btAdapter: Bluetooth.defaultAdapter
+    readonly property int btConnectedCount: {
+        if (!btAdapter || !btAdapter.enabled || !btAdapter.devices)
+            return 0;
+        const devs = btAdapter.devices.values;
+        let count = 0;
+        for (let i = 0; i < devs.length; i++) {
+            if (devs[i] && devs[i].connected)
+                count++;
+        }
+        return count;
+    }
+
+    // Show whenever any MPRIS player is active (preferring a playing player); hide only when none exist.
     readonly property var activePlayer: {
         const players = Mpris.players.values;
+        if (players.length === 0)
+            return null;
         for (let i = 0; i < players.length; i++) {
             if (players[i] && players[i].playbackState === MprisPlaybackState.Playing) {
                 return players[i];
             }
         }
-        return null;
+        return players[0] || null;
     }
 
     readonly property var sortedWorkspaces: {
@@ -96,7 +127,7 @@ PanelWindow {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "󰣇"
+                    text: ""
                     font.family: Theme.fontMono
                     font.pixelSize: 15
                     color: ShellState.activePopup === "launcher" ? Theme.accent : Theme.text
@@ -193,7 +224,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Hyprland.dispatch("workspace " + modelData.id)
+                                onClicked: Hyprland.dispatch('hl.dsp.focus({ workspace = "' + modelData.id + '" })')
                             }
                         }
                     }
@@ -202,9 +233,9 @@ PanelWindow {
                 WheelHandler {
                     onWheel: event => {
                         if (event.angleDelta.y > 0) {
-                            Hyprland.dispatch("workspace e-1");
+                            Hyprland.dispatch('hl.dsp.focus({ workspace = "e-1" })');
                         } else if (event.angleDelta.y < 0) {
-                            Hyprland.dispatch("workspace e+1");
+                            Hyprland.dispatch('hl.dsp.focus({ workspace = "e+1" })');
                         }
                     }
                 }
@@ -215,27 +246,56 @@ PanelWindow {
         RowLayout {
             id: centerSection
             anchors.centerIn: parent
-            spacing: 10
+            spacing: 8
 
-            // Clock
-            Text {
-                text: Qt.formatDateTime(clock.date, "ddd MMM d  HH:mm")
-                font.family: Theme.fontMono
-                font.pixelSize: 12
-                font.weight: Font.Medium
-                color: Theme.text
+            // Clock (click for calendar popup)
+            Rectangle {
+                implicitWidth: clockText.implicitWidth + 14
+                implicitHeight: 26
+                radius: Theme.radiusSm
+                color: ShellState.activePopup === "clock"
+                    ? Theme.accentBg
+                    : (clockArea.containsMouse ? Theme.surfaceHover : "transparent")
+
+                Text {
+                    id: clockText
+                    anchors.centerIn: parent
+                    text: Qt.formatDateTime(clock.date, "ddd MMM d  HH:mm")
+                    font.family: Theme.fontMono
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    color: ShellState.activePopup === "clock" ? Theme.accent : Theme.text
+                }
+
+                MouseArea {
+                    id: clockArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellState.toggle("clock")
+                }
             }
 
-            // Music Player (visible ONLY while actively playing)
+            // Music Player (visible while any player is active; click for media popup)
             Rectangle {
                 visible: barWindow.activePlayer !== null
                 implicitHeight: 24
                 implicitWidth: visible ? Math.min(musicRow.implicitWidth + 16, 280) : 0
                 radius: Theme.radiusSm
-                color: Theme.surfaceAlt
+                color: ShellState.activePopup === "media"
+                    ? Theme.accentBg
+                    : (musicBgArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt)
                 border.width: 1
-                border.color: Theme.border
+                border.color: ShellState.activePopup === "media" ? Theme.accent : Theme.border
                 clip: true
+
+                MouseArea {
+                    id: musicBgArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellState.toggle("media")
+                }
 
                 RowLayout {
                     id: musicRow
@@ -248,7 +308,7 @@ PanelWindow {
                         text: "󰎈"
                         font.family: Theme.fontMono
                         font.pixelSize: 12
-                        color: Theme.accent
+                        color: barWindow.activePlayer && barWindow.activePlayer.isPlaying ? Theme.accent : Theme.textMuted
                     }
 
                     Text {
@@ -257,14 +317,14 @@ PanelWindow {
                             const p = barWindow.activePlayer;
                             if (!p)
                                 return "";
-                            const title = p.trackTitle || "Playing";
+                            const title = p.trackTitle || p.identity || "Media";
                             const artist = p.trackArtist || "";
                             return artist ? (artist + " — " + title) : title;
                         }
                         elide: Text.ElideRight
                         font.family: Theme.fontSans
                         font.pixelSize: 11
-                        color: Theme.text
+                        color: barWindow.activePlayer && barWindow.activePlayer.isPlaying ? Theme.text : Theme.textMuted
                     }
 
                     Text {
@@ -282,7 +342,7 @@ PanelWindow {
                     }
 
                     Text {
-                        text: "󰏤"
+                        text: barWindow.activePlayer && barWindow.activePlayer.isPlaying ? "󰏤" : "󰐊"
                         font.family: Theme.fontMono
                         font.pixelSize: 12
                         color: pauseArea.containsMouse ? Theme.accent : Theme.text
@@ -398,6 +458,37 @@ PanelWindow {
                 color: Theme.border
             }
 
+            // Clipboard History Button
+            Rectangle {
+                implicitWidth: 26
+                implicitHeight: 26
+                radius: Theme.radiusSm
+                color: ShellState.activePopup === "clipboard"
+                    ? Theme.accentBg
+                    : (clipMouse.containsMouse ? Theme.surfaceHover : "transparent")
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰅍"
+                    font.family: Theme.fontMono
+                    font.pixelSize: 13
+                    color: ShellState.activePopup === "clipboard" ? Theme.accent : Theme.textMuted
+                }
+
+                MouseArea {
+                    id: clipMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        ShellState.toggle("clipboard");
+                        if (ShellState.activePopup === "clipboard") {
+                            ClipboardService.refresh();
+                        }
+                    }
+                }
+            }
+
             // Notifications Button
             Rectangle {
                 implicitWidth: notifRow.implicitWidth + 12
@@ -499,6 +590,50 @@ PanelWindow {
                 }
             }
 
+            // Bluetooth Button
+            Rectangle {
+                visible: barWindow.btAdapter !== null
+                implicitWidth: btRow.implicitWidth + 12
+                implicitHeight: 26
+                radius: Theme.radiusSm
+                color: ShellState.activePopup === "bluetooth"
+                    ? Theme.accentBg
+                    : (btMouse.containsMouse ? Theme.surfaceHover : "transparent")
+
+                Row {
+                    id: btRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        text: {
+                            if (!barWindow.btAdapter || !barWindow.btAdapter.enabled)
+                                return "󰂲";
+                            if (barWindow.btConnectedCount > 0)
+                                return "󰂱";
+                            return "󰂯";
+                        }
+                        font.family: Theme.fontMono
+                        font.pixelSize: 14
+                        color: {
+                            if (!barWindow.btAdapter || !barWindow.btAdapter.enabled)
+                                return Theme.textDim;
+                            if (ShellState.activePopup === "bluetooth" || barWindow.btConnectedCount > 0)
+                                return Theme.accent;
+                            return Theme.text;
+                        }
+                    }
+                }
+
+                MouseArea {
+                    id: btMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellState.toggle("bluetooth")
+                }
+            }
+
             // Volume Button
             Rectangle {
                 implicitWidth: volRow.implicitWidth + 12
@@ -568,6 +703,79 @@ PanelWindow {
                             barWindow.audioSink.audio.muted = false;
                         }
                     }
+                }
+            }
+
+            // Battery & Keep-Awake Button
+            Rectangle {
+                visible: barWindow.hasBattery || ShellState.idleInhibited
+                implicitWidth: batRow.implicitWidth + 12
+                implicitHeight: 26
+                radius: Theme.radiusSm
+                color: ShellState.activePopup === "battery"
+                    ? Theme.accentBg
+                    : (batMouse.containsMouse ? Theme.surfaceHover : "transparent")
+
+                Row {
+                    id: batRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Text {
+                        visible: ShellState.idleInhibited
+                        text: "󰅶"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 13
+                        color: Theme.accent
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        visible: barWindow.hasBattery
+                        text: {
+                            if (barWindow.batCharging)
+                                return "󰂄";
+                            if (barWindow.batPercent >= 90)
+                                return "󰁹";
+                            if (barWindow.batPercent >= 70)
+                                return "󰂀";
+                            if (barWindow.batPercent >= 50)
+                                return "󰁾";
+                            if (barWindow.batPercent >= 30)
+                                return "󰁼";
+                            if (barWindow.batPercent >= 15)
+                                return "󰁺";
+                            return "󰂃";
+                        }
+                        font.family: Theme.fontMono
+                        font.pixelSize: 14
+                        color: {
+                            if (barWindow.batCharging)
+                                return Theme.ok;
+                            if (barWindow.batPercent <= 15)
+                                return Theme.danger;
+                            if (barWindow.batPercent <= 30)
+                                return Theme.warn;
+                            return ShellState.activePopup === "battery" ? Theme.accent : Theme.text;
+                        }
+                    }
+
+                    Text {
+                        visible: barWindow.hasBattery
+                        text: barWindow.batPercent + "%"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
+                        color: barWindow.batPercent <= 15 && !barWindow.batCharging ? Theme.danger : Theme.textMuted
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: batMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellState.toggle("battery")
                 }
             }
         }

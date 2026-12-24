@@ -4,6 +4,7 @@
   flake.modules.nixos.home-manager = {
     home-manager.useGlobalPkgs = true;
     home-manager.useUserPackages = true;
+    home-manager.backupFileExtension = "hm-backup";
 
     home-manager.users.nic = {
       imports = builtins.attrValues self.modules.homeManager;

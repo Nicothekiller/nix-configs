@@ -25,9 +25,21 @@ Scope {
         pam.respond(pass);
     }
 
+    function syncLockFile(isLocked) {
+        if (isLocked) {
+            Quickshell.execDetached(["sh", "-c", "touch \"$XDG_RUNTIME_DIR/quickshell-locked\""]);
+        } else {
+            Quickshell.execDetached(["sh", "-c", "rm -f \"$XDG_RUNTIME_DIR/quickshell-locked\""]);
+        }
+    }
+
+    Component.onCompleted: syncLockFile(ShellState.locked)
+    Component.onDestruction: syncLockFile(false)
+
     Connections {
         target: ShellState
         function onLockedChanged() {
+            root.syncLockFile(ShellState.locked);
             if (ShellState.locked) {
                 root.errorText = "";
                 root.submitting = false;

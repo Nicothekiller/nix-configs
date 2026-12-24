@@ -23,7 +23,12 @@ ShellRoot {
     WallpaperPopup {}
     NotificationDrawer {}
     WifiPopup {}
+    BluetoothPopup {}
     VolumePopup {}
+    BatteryPopup {}
+    ClipboardPopup {}
+    ClockPopup {}
+    MediaPopup {}
     TrayPopup {}
     PowerPopup {}
     LockScreen {}
@@ -48,6 +53,13 @@ ShellRoot {
             ShellState.toggle("notifications");
             if (ShellState.activePopup === "notifications") {
                 NotificationService.markRead();
+            }
+        }
+
+        function toggleClipboard(): void {
+            ShellState.toggle("clipboard");
+            if (ShellState.activePopup === "clipboard") {
+                ClipboardService.refresh();
             }
         }
 

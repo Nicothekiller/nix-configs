@@ -9,6 +9,7 @@ hl.bind("SUPER + E", hl.dsp.exec_cmd("luciole"), { description = "luciole" })
 hl.bind("SUPER + space", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 hl.bind("ALT + space", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd(ipc .. "shell toggleNotifications"))
+hl.bind("SUPER + V", hl.dsp.exec_cmd(ipc .. "shell toggleClipboard"))
 hl.bind("SUPER + Y", hl.dsp.exec_cmd(ipc .. "shell toggleWallpaper"))
 hl.bind("SUPER + X", hl.dsp.exec_cmd(ipc .. "shell togglePower"))
 
@@ -27,6 +28,10 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true 
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("CTRL + XF86AudioRaiseVolume", hl.dsp.exec_cmd("playerctl next"), { locked = true, repeating = true })
 hl.bind("CTRL + XF86AudioLowerVolume", hl.dsp.exec_cmd("playerctl previous"), { locked = true, repeating = true })
+
+-- === Brightness Controls ===
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
 
 -- === Hyprland Window Management ===
 hl.bind("SUPER + Q", hl.dsp.window.close())
