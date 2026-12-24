@@ -13,11 +13,6 @@ ShellPopup {
     maxCardHeight: 440
     handleEscape: false
 
-    QsMenuOpener {
-        id: menuOpener
-        menu: TrayService.currentMenu ? TrayService.currentMenu.handle : null
-    }
-
     Component.onCompleted: trayRoot.forceActiveFocus()
 
     Item {
@@ -202,11 +197,19 @@ ShellPopup {
 
             // === DBUS MENU VIEW (via QsMenuOpener) ===
             Flickable {
+                id: menuFlickable
                 visible: TrayService.currentMenu !== null
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(360, menuCol.implicitHeight)
                 contentHeight: menuCol.implicitHeight
                 clip: true
+
+                Connections {
+                    target: TrayService
+                    function onCurrentMenuChanged() {
+                        menuFlickable.contentY = 0;
+                    }
+                }
 
                 ColumnLayout {
                     id: menuCol
@@ -214,7 +217,9 @@ ShellPopup {
                     spacing: 3
 
                     Repeater {
-                        model: menuOpener.children
+                        model: TrayService.currentMenu && TrayService.currentMenu.opener
+                            ? TrayService.currentMenu.opener.children
+                            : null
 
                         delegate: Item {
                             required property QsMenuEntry modelData

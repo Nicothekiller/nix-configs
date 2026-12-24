@@ -7,11 +7,25 @@ Scope {
     id: root
 
     property var pinnedIds: []
-    property var menuStack: [] // [{ title: string, handle: QsMenuHandle }]
+    property var menuStack: [] // [{ title: string, handle: QsMenuHandle, opener: QsMenuOpener }]
     property bool openedDirectlyToMenu: false
 
     readonly property var currentMenu: menuStack.length > 0 ? menuStack[menuStack.length - 1] : null
     readonly property string statePath: Quickshell.env("HOME") + "/.cache/quickshell/pinned-tray.json"
+
+    Component {
+        id: menuOpenerComponent
+        QsMenuOpener {}
+    }
+
+    function clearMenus() {
+        const oldStack = menuStack;
+        menuStack = [];
+        for (let i = oldStack.length - 1; i >= 0; i--) {
+            if (oldStack[i] && oldStack[i].opener)
+                oldStack[i].opener.destroy();
+        }
+    }
 
     function itemKey(item) {
         if (!item)
@@ -49,7 +63,7 @@ Scope {
     }
 
     function openTrayList() {
-        menuStack = [];
+        clearMenus();
         openedDirectlyToMenu = false;
         ShellState.toggle("tray");
     }
@@ -57,10 +71,13 @@ Scope {
     function openItemMenu(item, fromBar) {
         if (!item || !item.hasMenu || !item.menu)
             return;
+        clearMenus();
         openedDirectlyToMenu = !!fromBar;
+        const opener = menuOpenerComponent.createObject(root, { menu: item.menu });
         menuStack = [{
             title: item.title || item.tooltipTitle || item.id || "Menu",
-            handle: item.menu
+            handle: item.menu,
+            opener: opener
         }];
         ShellState.open("tray");
     }
@@ -68,17 +85,25 @@ Scope {
     function pushSubmenu(title, handle) {
         if (!handle)
             return;
-        menuStack = menuStack.concat([{ title: title || "Submenu", handle: handle }]);
+        const opener = menuOpenerComponent.createObject(root, { menu: handle });
+        menuStack = menuStack.concat([{
+            title: title || "Submenu",
+            handle: handle,
+            opener: opener
+        }]);
     }
 
     function popMenu() {
         if (menuStack.length > 1) {
+            const top = menuStack[menuStack.length - 1];
             menuStack = menuStack.slice(0, menuStack.length - 1);
+            if (top && top.opener)
+                top.opener.destroy();
         } else if (openedDirectlyToMenu) {
-            menuStack = [];
+            clearMenus();
             ShellState.closeAll();
         } else {
-            menuStack = [];
+            clearMenus();
         }
     }
 
@@ -104,7 +129,7 @@ Scope {
         target: ShellState
         function onActivePopupChanged() {
             if (ShellState.activePopup !== "tray") {
-                root.menuStack = [];
+                root.clearMenus();
                 root.openedDirectlyToMenu = false;
             }
         }
