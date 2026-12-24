@@ -14,6 +14,9 @@
       cliphist
       wl-clipboard
       overskride
+      grim
+      slurp
+      satty
     ];
   };
 

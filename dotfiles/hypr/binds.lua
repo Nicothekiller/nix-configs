@@ -30,8 +30,20 @@ hl.bind("CTRL + XF86AudioRaiseVolume", hl.dsp.exec_cmd("playerctl next"), { lock
 hl.bind("CTRL + XF86AudioLowerVolume", hl.dsp.exec_cmd("playerctl previous"), { locked = true, repeating = true })
 
 -- === Brightness Controls ===
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
+hl.bind(
+	"XF86MonBrightnessUp",
+	hl.dsp.exec_cmd("sh -c 'brightnessctl set 5%+ && " .. ipc .. "shell osdBrightness'"),
+	{ locked = true, repeating = true }
+)
+hl.bind(
+	"XF86MonBrightnessDown",
+	hl.dsp.exec_cmd("sh -c 'brightnessctl set 5%- && " .. ipc .. "shell osdBrightness'"),
+	{ locked = true, repeating = true }
+)
+
+-- === Lock Key OSDs (non-consuming so keys still toggle normally) ===
+hl.bind("Caps_Lock", hl.dsp.exec_cmd(ipc .. "shell osdCapsLock"), { non_consuming = true, release = true })
+hl.bind("Num_Lock", hl.dsp.exec_cmd(ipc .. "shell osdNumLock"), { non_consuming = true, release = true })
 
 -- === Hyprland Window Management ===
 hl.bind("SUPER + Q", hl.dsp.window.close())
@@ -172,6 +184,10 @@ hl.bind("SUPER + SHIFT + minus", hl.dsp.window.resize({ x = 0, y = -100, relativ
 hl.bind("SUPER + SHIFT + equal", hl.dsp.window.resize({ x = 0, y = 100, relative = true }), { repeating = true })
 
 -- === System Controls (Hyprland native) ===
+local screenshotCmd = "sh -c 'mkdir -p \"$HOME/Pictures/Screenshots\" && geom=$(slurp) && [ -n \"$geom\" ] && grim -g \"$geom\" - | satty --filename - --output-filename \"$HOME/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png\" --copy-command wl-copy'"
+hl.bind("Print", hl.dsp.exec_cmd(screenshotCmd), { description = "Region screenshot" })
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(screenshotCmd), { description = "Region screenshot" })
+
 hl.bind("SUPER + SHIFT + P", hl.dsp.dpms({ action = "toggle" }))
 hl.bind("XF86Calculator", hl.dsp.exec_cmd("kcalc"))
 

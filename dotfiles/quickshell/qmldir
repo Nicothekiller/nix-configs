@@ -5,11 +5,13 @@ singleton NotificationService 1.0 NotificationService.qml
 singleton NetworkService 1.0 NetworkService.qml
 singleton TrayService 1.0 TrayService.qml
 singleton ClipboardService 1.0 ClipboardService.qml
+singleton OsdService 1.0 OsdService.qml
 WallpaperLayer 1.0 WallpaperLayer.qml
 Bar 1.0 Bar.qml
 LauncherPopup 1.0 LauncherPopup.qml
 WallpaperPopup 1.0 WallpaperPopup.qml
 NotificationToasts 1.0 NotificationToasts.qml
+OsdPopup 1.0 OsdPopup.qml
 NotificationDrawer 1.0 NotificationDrawer.qml
 WifiPopup 1.0 WifiPopup.qml
 BluetoothPopup 1.0 BluetoothPopup.qml

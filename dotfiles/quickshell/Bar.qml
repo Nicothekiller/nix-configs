@@ -49,8 +49,10 @@ PanelWindow {
     readonly property var batDevice: UPower.displayDevice
     readonly property bool hasBattery: batDevice && batDevice.ready && batDevice.isLaptopBattery && batDevice.isPresent
     readonly property int batPercent: hasBattery ? Math.round(batDevice.percentage * 100) : 0
-    readonly property bool batCharging: hasBattery
-        && (batDevice.state === UPowerDeviceState.Charging || batDevice.state === UPowerDeviceState.PendingCharge)
+    readonly property bool batCharging: hasBattery && batDevice.state === UPowerDeviceState.Charging
+    readonly property bool batFull: hasBattery && batDevice.state === UPowerDeviceState.FullyCharged
+    readonly property bool batPlugged: hasBattery && !batCharging
+        && (batDevice.state === UPowerDeviceState.PendingCharge || batFull || !UPower.onBattery)
 
     // Bluetooth state
     readonly property var btAdapter: Bluetooth.defaultAdapter
@@ -458,37 +460,6 @@ PanelWindow {
                 color: Theme.border
             }
 
-            // Clipboard History Button
-            Rectangle {
-                implicitWidth: 26
-                implicitHeight: 26
-                radius: Theme.radiusSm
-                color: ShellState.activePopup === "clipboard"
-                    ? Theme.accentBg
-                    : (clipMouse.containsMouse ? Theme.surfaceHover : "transparent")
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰅍"
-                    font.family: Theme.fontMono
-                    font.pixelSize: 13
-                    color: ShellState.activePopup === "clipboard" ? Theme.accent : Theme.textMuted
-                }
-
-                MouseArea {
-                    id: clipMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        ShellState.toggle("clipboard");
-                        if (ShellState.activePopup === "clipboard") {
-                            ClipboardService.refresh();
-                        }
-                    }
-                }
-            }
-
             // Notifications Button
             Rectangle {
                 implicitWidth: notifRow.implicitWidth + 12
@@ -731,6 +702,15 @@ PanelWindow {
                     }
 
                     Text {
+                        visible: barWindow.batPlugged
+                        text: "󰚥"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        color: barWindow.batFull ? Theme.ok : Theme.accent
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
                         visible: barWindow.hasBattery
                         text: {
                             if (barWindow.batCharging)
@@ -750,8 +730,10 @@ PanelWindow {
                         font.family: Theme.fontMono
                         font.pixelSize: 14
                         color: {
-                            if (barWindow.batCharging)
+                            if (barWindow.batCharging || barWindow.batFull)
                                 return Theme.ok;
+                            if (barWindow.batPlugged)
+                                return ShellState.activePopup === "battery" ? Theme.accent : Theme.text;
                             if (barWindow.batPercent <= 15)
                                 return Theme.danger;
                             if (barWindow.batPercent <= 30)
@@ -765,7 +747,9 @@ PanelWindow {
                         text: barWindow.batPercent + "%"
                         font.family: Theme.fontMono
                         font.pixelSize: 11
-                        color: barWindow.batPercent <= 15 && !barWindow.batCharging ? Theme.danger : Theme.textMuted
+                        color: barWindow.batPercent <= 15 && !barWindow.batCharging && !barWindow.batPlugged
+                            ? Theme.danger
+                            : Theme.textMuted
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

@@ -15,8 +15,9 @@ ShellRoot {
         Bar {}
     }
 
-    // Floating notification toasts
+    // Floating notification toasts & top OSD
     NotificationToasts {}
+    OsdPopup {}
 
     // Popups & overlays
     LauncherPopup {}
@@ -69,6 +70,18 @@ ShellRoot {
 
         function lock(): void {
             ShellState.lock();
+        }
+
+        function osdBrightness(): void {
+            OsdService.showBrightness();
+        }
+
+        function osdCapsLock(): void {
+            OsdService.showLockState("capslock");
+        }
+
+        function osdNumLock(): void {
+            OsdService.showLockState("numlock");
         }
 
         function closeAll(): void {

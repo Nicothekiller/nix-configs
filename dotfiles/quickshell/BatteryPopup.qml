@@ -26,8 +26,10 @@ PanelWindow {
     readonly property var bat: UPower.displayDevice
     readonly property bool hasBattery: bat && bat.ready && bat.isLaptopBattery && bat.isPresent
     readonly property int pct: hasBattery ? Math.round(bat.percentage * 100) : 0
-    readonly property bool charging: hasBattery && (bat.state === UPowerDeviceState.Charging || bat.state === UPowerDeviceState.PendingCharge)
+    readonly property bool charging: hasBattery && bat.state === UPowerDeviceState.Charging
     readonly property bool full: hasBattery && bat.state === UPowerDeviceState.FullyCharged
+    readonly property bool pluggedNotCharging: hasBattery && !charging && !full
+        && (bat.state === UPowerDeviceState.PendingCharge || !UPower.onBattery)
 
     function formatDuration(seconds) {
         if (!seconds || seconds <= 0)
@@ -49,6 +51,8 @@ PanelWindow {
             const t = formatDuration(bat.timeToFull);
             return t ? ("Charging • " + t + " until full") : "Charging";
         }
+        if (pluggedNotCharging)
+            return "Plugged in • Not charging";
         if (bat.state === UPowerDeviceState.Discharging) {
             const t = formatDuration(bat.timeToEmpty);
             return t ? ("Discharging • " + t + " left") : "Discharging";
@@ -113,6 +117,8 @@ PanelWindow {
                         color: {
                             if (root.charging || root.full)
                                 return Theme.ok;
+                            if (root.pluggedNotCharging)
+                                return Theme.accent;
                             if (root.pct <= 15)
                                 return Theme.danger;
                             if (root.pct <= 30)
