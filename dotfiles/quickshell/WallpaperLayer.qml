@@ -70,10 +70,10 @@ PanelWindow {
         id: firstImg
         anchors.fill: parent
         source: root.firstSource
-        sourceSize: Qt.size(Math.max(1, root.width), Math.max(1, root.height))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
+        mipmap: true
         opacity: root.showFirst ? 1.0 : 0.0
 
         onStatusChanged: {
@@ -100,10 +100,10 @@ PanelWindow {
         id: secondImg
         anchors.fill: parent
         source: root.secondSource
-        sourceSize: Qt.size(Math.max(1, root.width), Math.max(1, root.height))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
+        mipmap: true
         opacity: root.showFirst ? 0.0 : 1.0
 
         onStatusChanged: {

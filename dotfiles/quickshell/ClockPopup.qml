@@ -89,7 +89,8 @@ ShellPopup {
             spacing: 2
 
             Text {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
                 text: Qt.formatDateTime(clock.date, "HH:mm:ss")
                 font.family: Theme.fontSans
                 font.pixelSize: 28
@@ -98,7 +99,8 @@ ShellPopup {
             }
 
             Text {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
                 text: Qt.formatDateTime(clock.date, "dddd, MMMM d, yyyy")
                 font.family: Theme.fontSans
                 font.pixelSize: 12

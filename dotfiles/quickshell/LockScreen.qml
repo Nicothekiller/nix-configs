@@ -79,6 +79,7 @@ Scope {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
+                mipmap: true
             }
 
             // Dark scrim for readability
