@@ -5,7 +5,7 @@ local ipc = "qs ipc call "
 
 -- === Application Launchers ===
 hl.bind("SUPER + T", hl.dsp.exec_cmd("kitty"), { description = "kitty" })
-hl.bind("SUPER + E", hl.dsp.exec_cmd("luciole"), { description = "luciole" })
+hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"), { description = "dolphin" })
 hl.bind("SUPER + space", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 hl.bind("ALT + space", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd(ipc .. "shell toggleNotifications"))

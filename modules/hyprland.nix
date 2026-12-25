@@ -9,19 +9,17 @@
     xdg.portal = {
       enable = true;
       extraPortals = with pkgs; [
-        luciole
         xdg-desktop-portal-gtk
         xdg-desktop-portal-hyprland
       ];
+      # Route file choosers to GTK; the Hyprland backend has no chooser
+      # implementation, which breaks Flatpak Firefox/Vesktop dialogs.
       config.common = {
         default = [
           "hyprland"
           "gtk"
         ];
-        "org.freedesktop.impl.portal.FileChooser" = [
-          "luciole"
-          "gtk"
-        ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
       };
       xdgOpenUsePortal = true;
     };

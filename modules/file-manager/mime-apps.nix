@@ -8,7 +8,7 @@
       helium = [ "helium.desktop" ];
       neovim = [ "nvim.desktop" ];
       okular = [ "okularApplication_pdf.desktop" ];
-      luciole = [ "dev.noctalia.luciole.desktop" ];
+      dolphin = [ "org.kde.dolphin.desktop" ];
     in
     {
       xdg.dataFile."applications/kitty-open.desktop".text = ''
@@ -23,7 +23,7 @@
         defaultApplications = {
           "application/pdf" = okular;
           "application/xhtml+xml" = helium;
-          "inode/directory" = luciole;
+          "inode/directory" = dolphin;
           "image/bmp" = gwenview;
           "image/gif" = gwenview;
           "image/jpeg" = gwenview;
@@ -40,7 +40,7 @@
           added = {
             "application/pdf" = okular;
             "application/xhtml+xml" = helium;
-            "inode/directory" = luciole;
+            "inode/directory" = dolphin;
             "image/bmp" = gwenview;
             "image/gif" = gwenview;
             "image/jpeg" = gwenview;
