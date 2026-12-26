@@ -10,16 +10,10 @@ ShellPopup {
     cardWidth: 360
     cardPadding: 14
 
-    property int selectedIndex: -1
     property real displayPosition: 0
 
     readonly property var players: Mpris.players.values
-
-    readonly property var activePlayer: {
-        if (selectedIndex >= 0 && selectedIndex < players.length)
-            return players[selectedIndex];
-        return SystemState.activePlayer;
-    }
+    readonly property var activePlayer: SystemState.activePlayer
 
     function syncPosition() {
         displayPosition = (activePlayer && activePlayer.positionSupported) ? activePlayer.position : 0;
@@ -74,7 +68,7 @@ ShellPopup {
                     chipHeight: 24
                     active: root.activePlayer === modelData
                     mutedText: root.activePlayer !== modelData
-                    onClicked: root.selectedIndex = index
+                    onClicked: SystemState.selectPlayer(modelData)
                 }
             }
 

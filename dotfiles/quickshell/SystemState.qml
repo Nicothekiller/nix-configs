@@ -1,4 +1,5 @@
 pragma Singleton
+import QtQml
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -70,11 +71,64 @@ Scope {
         return count;
     }
 
-    // Active MPRIS player (prefer playing player)
+    // Active MPRIS player (manual pin > last player started > first playing > first available)
+    property string selectedPlayerBus: ""
+    property string lastPlayingBus: ""
+
+    function findPlayerByBus(bus) {
+        if (!bus)
+            return null;
+        const players = Mpris.players.values;
+        for (let i = 0; i < players.length; i++) {
+            if (players[i] && players[i].dbusName === bus)
+                return players[i];
+        }
+        return null;
+    }
+
+    function selectPlayer(player) {
+        selectedPlayerBus = player ? (player.dbusName || "") : "";
+    }
+
+    Instantiator {
+        model: Mpris.players
+
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+
+            Component.onCompleted: {
+                if (modelData && modelData.playbackState === MprisPlaybackState.Playing)
+                    root.lastPlayingBus = modelData.dbusName || "";
+            }
+
+            function onPlaybackStateChanged() {
+                if (modelData && modelData.playbackState === MprisPlaybackState.Playing)
+                    root.lastPlayingBus = modelData.dbusName || "";
+            }
+        }
+    }
+
+    Connections {
+        target: Mpris.players
+        function onValuesChanged() {
+            if (root.selectedPlayerBus && !root.findPlayerByBus(root.selectedPlayerBus))
+                root.selectedPlayerBus = "";
+            if (root.lastPlayingBus && !root.findPlayerByBus(root.lastPlayingBus))
+                root.lastPlayingBus = "";
+        }
+    }
+
     readonly property var activePlayer: {
         const players = Mpris.players.values;
         if (players.length === 0)
             return null;
+        const selected = findPlayerByBus(selectedPlayerBus);
+        if (selected)
+            return selected;
+        const lastPlaying = findPlayerByBus(lastPlayingBus);
+        if (lastPlaying)
+            return lastPlaying;
         for (let i = 0; i < players.length; i++) {
             if (players[i] && players[i].playbackState === MprisPlaybackState.Playing)
                 return players[i];

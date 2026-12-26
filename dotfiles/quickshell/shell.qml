@@ -104,6 +104,21 @@ ShellRoot {
             OsdService.showLockState("numlock");
         }
 
+        function mediaPlayPause(): void {
+            if (SystemState.activePlayer)
+                SystemState.activePlayer.togglePlaying();
+        }
+
+        function mediaNext(): void {
+            if (SystemState.activePlayer)
+                SystemState.activePlayer.next();
+        }
+
+        function mediaPrev(): void {
+            if (SystemState.activePlayer)
+                SystemState.activePlayer.previous();
+        }
+
         function closeAll(): void {
             ShellState.closeAll();
         }
