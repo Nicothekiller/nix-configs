@@ -69,7 +69,7 @@ ShellPopup {
                 spacing: 6
                 model: NotificationService.historyModel
 
-                delegate: Rectangle {
+                delegate: ClippingRectangle {
                     id: drawerCard
                     required property int notifId
 
@@ -112,7 +112,6 @@ ShellPopup {
                     color: Theme.surfaceAlt
                     border.width: 1
                     border.color: isCritical ? Theme.danger : Theme.borderSubtle
-                    clip: true
 
                     // Background click invokes default action when present
                     MouseArea {
@@ -138,9 +137,9 @@ ShellPopup {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.leftMargin: 11
-                        anchors.rightMargin: 8
-                        anchors.topMargin: 8
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 7
+                        anchors.topMargin: 7
                         spacing: 5
 
                         RowLayout {

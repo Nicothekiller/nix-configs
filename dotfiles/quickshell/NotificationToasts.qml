@@ -39,7 +39,7 @@ PanelWindow {
         Repeater {
             model: NotificationService.popupModel
 
-            delegate: Rectangle {
+            delegate: ClippingRectangle {
                 id: toastCard
                 required property int notifId
 
@@ -80,7 +80,6 @@ PanelWindow {
                 color: Theme.surface
                 border.width: 1
                 border.color: isCritical ? Theme.danger : Theme.border
-                clip: true
 
                 // Pause expiration timer while hovered (tracked independently from reply focus)
                 HoverHandler {
@@ -122,9 +121,9 @@ PanelWindow {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.leftMargin: 13
-                    anchors.rightMargin: 10
-                    anchors.topMargin: 10
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 9
+                    anchors.topMargin: 9
                     spacing: 6
 
                     // Header row

@@ -40,10 +40,12 @@ PanelWindow {
     color: "transparent"
 
     function focusInput() {
-        if (root.responseRequired)
-            Qt.callLater(() => responseInput.forceActiveFocus());
-        else
-            Qt.callLater(() => dialogRoot.forceActiveFocus());
+        Qt.callLater(() => {
+            if (root.responseRequired && responseInput.visible && responseInput.enabled)
+                responseInput.forceActiveFocus();
+            else
+                dialogRoot.forceActiveFocus();
+        });
     }
 
     function clearInput() {
@@ -62,6 +64,15 @@ PanelWindow {
 
     Component.onCompleted: focusInput()
     Component.onDestruction: clearInput()
+    onBackingWindowVisibleChanged: {
+        if (backingWindowVisible)
+            focusInput();
+    }
+    onFlowChanged: focusInput()
+    onSubmittingChanged: {
+        if (!submitting && responseRequired)
+            focusInput();
+    }
 
     Connections {
         target: root.flow
@@ -106,7 +117,6 @@ PanelWindow {
     Item {
         id: dialogRoot
         anchors.fill: parent
-        focus: true
 
         Keys.onEscapePressed: PolkitService.cancel()
 
@@ -269,6 +279,12 @@ PanelWindow {
                     border.width: 1
                     border.color: responseInput.activeFocus ? Theme.accent : Theme.border
 
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.IBeamCursor
+                        onClicked: responseInput.forceActiveFocus()
+                    }
+
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 12
@@ -295,7 +311,17 @@ PanelWindow {
                                 : (Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase)
                             clip: true
                             selectByMouse: true
+                            focus: true
                             enabled: root.responseRequired && !root.submitting
+
+                            onVisibleChanged: {
+                                if (visible && enabled)
+                                    root.focusInput();
+                            }
+                            onEnabledChanged: {
+                                if (visible && enabled)
+                                    root.focusInput();
+                            }
 
                             Keys.onEscapePressed: PolkitService.cancel()
                             onAccepted: root.submitCurrent()
