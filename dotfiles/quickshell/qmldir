@@ -3,6 +3,7 @@ singleton ShellState 1.0 ShellState.qml
 singleton SystemState 1.0 SystemState.qml
 singleton WallpaperService 1.0 WallpaperService.qml
 singleton NotificationService 1.0 NotificationService.qml
+singleton PolkitService 1.0 PolkitService.qml
 singleton NetworkService 1.0 NetworkService.qml
 singleton TailscaleService 1.0 TailscaleService.qml
 singleton TrayService 1.0 TrayService.qml
@@ -34,4 +35,5 @@ MonitorCanvas 1.0 MonitorCanvas.qml
 MonitorSettingsTab 1.0 MonitorSettingsTab.qml
 MonitorWorkspacesTab 1.0 MonitorWorkspacesTab.qml
 MonitorIdentifyOverlay 1.0 MonitorIdentifyOverlay.qml
+PolkitDialog 1.0 PolkitDialog.qml
 LockScreen 1.0 LockScreen.qml

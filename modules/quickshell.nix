@@ -12,7 +12,6 @@
       playerctl
       libnotify
       networkmanagerapplet
-      hyprpolkitagent
       brightnessctl
       cliphist
       wl-clipboard
@@ -40,8 +39,6 @@
       [Desktop Entry]
       Hidden=true
     '';
-
-    services.hyprpolkitagent.enable = true;
 
     services.cliphist = {
       enable = true;

@@ -35,7 +35,7 @@ hl.window_rule({ match = { title = "^(KCalc)$" }, float = true })
 hl.layer_rule({
   name = "quickshell",
   match = {
-    namespace = "^quickshell-(bar|popup|notifications|launcher|osd)$",
+    namespace = "^quickshell-(bar|popup|notifications|launcher|osd|polkit)$",
   },
   no_anim = true,
   ignore_alpha = 0.5,

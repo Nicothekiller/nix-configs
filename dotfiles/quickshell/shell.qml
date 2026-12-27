@@ -44,6 +44,8 @@ ShellRoot {
     LazyLoader { active: ShellState.activePopup === "power"; PowerPopup {} }
     LazyLoader { active: ShellState.activePopup === "monitors"; MonitorPopup {} }
 
+    LazyLoader { active: PolkitService.isActive && !ShellState.locked; PolkitDialog {} }
+
     LockScreen {}
 
     // IPC endpoints for Hyprland keybinds: `qs ipc call shell <fn>`
