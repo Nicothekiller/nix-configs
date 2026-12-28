@@ -55,7 +55,7 @@ Scope {
         Quickshell.execDetached([
             "sh",
             "-c",
-            "mkdir -p \"$HOME/.cache/quickshell\" && printf '%s' \"$1\" > \"$2\"",
+            "mkdir -p \"$HOME/.cache/quickshell\" && tmp=\"$2.tmp\" && printf '%s' \"$1\" > \"$tmp\" && mv \"$tmp\" \"$2\"",
             "--",
             payload,
             statePath

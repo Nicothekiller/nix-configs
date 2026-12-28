@@ -7,6 +7,8 @@ ShellPopup {
     cardWidth: 320
     maxCardHeight: 460
 
+    Component.onCompleted: TailscaleService.refresh()
+
     ColumnLayout {
         width: parent.width
         spacing: 10

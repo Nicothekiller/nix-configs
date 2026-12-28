@@ -61,7 +61,17 @@ Scope {
         matugenProc.running = true;
     }
 
-    onCurrentPathChanged: applyMatugen(currentPath)
+    onCurrentPathChanged: {
+        if (currentPath && currentPath !== "")
+            matugenDebounce.restart();
+    }
+
+    Timer {
+        id: matugenDebounce
+        interval: 350
+        repeat: false
+        onTriggered: root.applyMatugen(root.currentPath)
+    }
 
     Process {
         id: matugenProc

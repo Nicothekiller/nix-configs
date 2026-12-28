@@ -6,6 +6,9 @@ import Quickshell.Wayland
 PanelWindow {
     id: root
 
+    required property var modelData
+    screen: modelData
+
     visible: OsdService.active && !NotificationService.dnd && !ShellState.locked
 
     WlrLayershell.layer: WlrLayer.Overlay

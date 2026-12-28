@@ -7,7 +7,7 @@ ShellPopup {
 
     popupId: "battery"
     placement: "right"
-    cardWidth: 300
+    cardWidth: 330
 
     readonly property var bat: SystemState.batDevice
     readonly property bool hasBattery: SystemState.hasBattery
@@ -144,6 +144,113 @@ ShellPopup {
                         color: Theme.textDim
                     }
                 }
+            }
+        }
+
+        // Power Profile (power-profiles-daemon)
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                Text {
+                    text: "Power Profile"
+                    font.family: Theme.fontSans
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: Theme.textMuted
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: SystemState.powerProfileLabel(SystemState.powerProfile)
+                    font.family: Theme.fontSans
+                    font.pixelSize: 10
+                    color: {
+                        if (SystemState.powerProfile === PowerProfile.Performance)
+                            return Theme.warn;
+                        if (SystemState.powerProfile === PowerProfile.PowerSaver)
+                            return Theme.ok;
+                        return Theme.accent;
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                ActionChip {
+                    Layout.fillWidth: true
+                    text: "󰌪 Saver"
+                    fontSize: 11
+                    padX: 10
+                    active: SystemState.powerProfile === PowerProfile.PowerSaver
+                    mutedText: SystemState.powerProfile !== PowerProfile.PowerSaver
+                    onClicked: SystemState.setPowerProfile(PowerProfile.PowerSaver)
+                }
+
+                ActionChip {
+                    Layout.fillWidth: true
+                    text: "󰾅 Balanced"
+                    fontSize: 11
+                    padX: 10
+                    active: SystemState.powerProfile === PowerProfile.Balanced
+                    mutedText: SystemState.powerProfile !== PowerProfile.Balanced
+                    onClicked: SystemState.setPowerProfile(PowerProfile.Balanced)
+                }
+
+                ActionChip {
+                    visible: SystemState.hasPerformanceProfile
+                    Layout.fillWidth: true
+                    text: "󰓅 Perf"
+                    fontSize: 11
+                    padX: 10
+                    active: SystemState.powerProfile === PowerProfile.Performance
+                    mutedText: SystemState.powerProfile !== PowerProfile.Performance
+                    onClicked: SystemState.setPowerProfile(PowerProfile.Performance)
+                }
+            }
+
+            Rectangle {
+                visible: SystemState.powerDegradationReason !== PerformanceDegradationReason.None
+                Layout.fillWidth: true
+                implicitHeight: degradeText.implicitHeight + 10
+                radius: Theme.radiusSm
+                color: Theme.surfaceAlt
+                border.width: 1
+                border.color: Theme.warn
+
+                Text {
+                    id: degradeText
+                    anchors.fill: parent
+                    anchors.margins: 5
+                    text: SystemState.degradationLabel(SystemState.powerDegradationReason)
+                    wrapMode: Text.Wrap
+                    font.family: Theme.fontSans
+                    font.pixelSize: 10
+                    color: Theme.warn
+                }
+            }
+
+            Text {
+                visible: SystemState.powerHolds && SystemState.powerHolds.length > 0
+                Layout.fillWidth: true
+                text: {
+                    if (!SystemState.powerHolds || SystemState.powerHolds.length === 0)
+                        return "";
+                    const h = SystemState.powerHolds[0];
+                    const app = h.applicationId || "Application";
+                    const reason = h.reason ? (" — " + h.reason) : "";
+                    return "Held by " + app + reason;
+                }
+                elide: Text.ElideRight
+                font.family: Theme.fontSans
+                font.pixelSize: 10
+                color: Theme.textDim
             }
         }
 

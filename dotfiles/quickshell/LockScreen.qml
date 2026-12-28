@@ -184,6 +184,7 @@ Scope {
                                     font.pixelSize: 13
                                     echoMode: TextInput.Password
                                     passwordCharacter: "•"
+                                    inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                                     selectByMouse: true
                                     enabled: !root.submitting
                                     focus: true

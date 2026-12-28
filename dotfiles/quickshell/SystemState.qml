@@ -57,6 +57,42 @@ Scope {
     readonly property bool batPluggedNotCharging: hasBattery && !batCharging && !batFull
         && (batDevice.state === UPowerDeviceState.PendingCharge || !UPower.onBattery)
 
+    // Power Profiles (power-profiles-daemon via UPower)
+    readonly property var powerProfile: PowerProfiles.profile
+    readonly property bool hasPerformanceProfile: PowerProfiles.hasPerformanceProfile
+    readonly property var powerDegradationReason: PowerProfiles.degradationReason
+    readonly property var powerHolds: PowerProfiles.holds
+
+    function setPowerProfile(profile) {
+        if (profile === PowerProfile.Performance && !PowerProfiles.hasPerformanceProfile)
+            return;
+        PowerProfiles.profile = profile;
+    }
+
+    function powerProfileLabel(profile) {
+        if (profile === PowerProfile.PowerSaver)
+            return "Power Saver";
+        if (profile === PowerProfile.Performance)
+            return "Performance";
+        return "Balanced";
+    }
+
+    function powerProfileGlyph(profile) {
+        if (profile === PowerProfile.PowerSaver)
+            return "󰌪";
+        if (profile === PowerProfile.Performance)
+            return "󰓅";
+        return "󰾅";
+    }
+
+    function degradationLabel(reason) {
+        if (reason === PerformanceDegradationReason.LapDetected)
+            return "Performance reduced: lap detected";
+        if (reason === PerformanceDegradationReason.HighTemperature)
+            return "Performance reduced: high temperature";
+        return "";
+    }
+
     // Bluetooth state
     readonly property var btAdapter: Bluetooth.defaultAdapter
     readonly property int btConnectedCount: {

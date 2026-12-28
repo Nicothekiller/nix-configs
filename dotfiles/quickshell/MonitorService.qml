@@ -36,7 +36,7 @@ Scope {
     }
 
     function safeName(name) {
-        return typeof name === "string" && /^[A-Za-z0-9._\/-]+$/.test(name);
+        return typeof name === "string" && /^[A-Za-z0-9._-]+$/.test(name);
     }
 
     function resolveLiveMode(mon) {
@@ -244,6 +244,9 @@ Scope {
             return;
         }
         const nextSnippet = pendingQueue.shift();
+        evalProc.stdOut = "";
+        evalProc.errOut = "";
+        evalProc.lastExitCode = 0;
         evalProc.command = ["hyprctl", "eval", nextSnippet];
         evalProc.running = true;
     }
@@ -497,19 +500,13 @@ Scope {
         }
     }
 
-    // Sequential `hyprctl eval` runner
-    Process {
-        id: evalProc
-        property string stdOut: ""
-        property string errOut: ""
-        stdout: StdioCollector {
-            onStreamFinished: evalProc.stdOut = (this.text || "").trim()
-        }
-        stderr: StdioCollector {
-            onStreamFinished: evalProc.errOut = (this.text || "").trim()
-        }
-        onExited: code => {
-            if (code !== 0) {
+    // Sequential `hyprctl eval` runner (short settle timer lets StdioCollector drain)
+    Timer {
+        id: evalDoneTimer
+        interval: 50
+        repeat: false
+        onTriggered: {
+            if (evalProc.lastExitCode !== 0) {
                 const detail = [evalProc.errOut, evalProc.stdOut].filter(s => s.length > 0).join(" ");
                 root.queueHadError = true;
                 root.errorText = "Apply failed" + (detail ? (": " + detail) : "");
@@ -519,6 +516,23 @@ Scope {
                 return;
             }
             root.runNextRule();
+        }
+    }
+
+    Process {
+        id: evalProc
+        property int lastExitCode: 0
+        property string stdOut: ""
+        property string errOut: ""
+        stdout: StdioCollector {
+            onStreamFinished: evalProc.stdOut = (this.text || "").trim()
+        }
+        stderr: StdioCollector {
+            onStreamFinished: evalProc.errOut = (this.text || "").trim()
+        }
+        onExited: code => {
+            evalProc.lastExitCode = code;
+            evalDoneTimer.restart();
         }
     }
 

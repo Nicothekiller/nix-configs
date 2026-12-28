@@ -18,6 +18,7 @@ Scope {
     property bool enableNetwork: true
     property bool enableLocks: true
     property bool enableIdleInhibit: true
+    property bool enablePowerProfile: true
 
     // Active OSD state consumed by OsdPopup.qml
     property bool active: false
@@ -341,45 +342,87 @@ Scope {
         }
     }
 
-    // === Caps Lock / Num Lock (triggered via IPC) ===
-    property string _pendingLockKind: ""
+    // === Power Profile (power-profiles-daemon via UPower) ===
+    Connections {
+        target: PowerProfiles
+        function onProfileChanged() {
+            if (!root.ready || !root.enablePowerProfile)
+                return;
+            const p = PowerProfiles.profile;
+            root.show({
+                icon: SystemState.powerProfileGlyph(p),
+                title: "Power Profile",
+                subtitle: SystemState.powerProfileLabel(p),
+                tone: p === PowerProfile.Performance
+                    ? "warn"
+                    : (p === PowerProfile.PowerSaver ? "ok" : "accent"),
+                duration: 1800
+            });
+        }
+    }
+
+    // === Caps Lock / Num Lock (triggered via IPC, independent per key) ===
+    component LockKeyReader: Scope {
+        id: reader
+        required property string kind
+        required property string label
+        required property string icon
+
+        function trigger() {
+            delayTimer.restart();
+        }
+
+        Timer {
+            id: delayTimer
+            interval: 45
+            repeat: false
+            onTriggered: {
+                readProc.running = false;
+                readProc.running = true;
+            }
+        }
+
+        Process {
+            id: readProc
+            command: [
+                "sh",
+                "-c",
+                "grep -h '^1$' /sys/class/leds/*::" + reader.kind + "/brightness 2>/dev/null | head -n 1"
+            ]
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const isOn = this.text.trim() === "1";
+                    root.show({
+                        icon: reader.icon,
+                        title: reader.label + (isOn ? " On" : " Off"),
+                        tone: isOn ? "accent" : "warn",
+                        duration: 1400
+                    });
+                }
+            }
+        }
+    }
+
+    LockKeyReader {
+        id: capsLockReader
+        kind: "capslock"
+        label: "Caps Lock"
+        icon: "󰪛"
+    }
+
+    LockKeyReader {
+        id: numLockReader
+        kind: "numlock"
+        label: "Num Lock"
+        icon: "󰎠"
+    }
 
     function showLockState(kind) {
         if (!enableLocks)
             return;
-        _pendingLockKind = kind;
-        lockDelayTimer.restart();
-    }
-
-    Timer {
-        id: lockDelayTimer
-        interval: 45
-        repeat: false
-        onTriggered: {
-            lockReadProc.running = false;
-            const kind = root._pendingLockKind === "numlock" ? "numlock" : "capslock";
-            lockReadProc.command = [
-                "sh",
-                "-c",
-                "grep -h '^1$' /sys/class/leds/*::" + kind + "/brightness 2>/dev/null | head -n 1"
-            ];
-            lockReadProc.running = true;
-        }
-    }
-
-    Process {
-        id: lockReadProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const isOn = this.text.trim() === "1";
-                const isNum = root._pendingLockKind === "numlock";
-                root.show({
-                    icon: isNum ? "󰎠" : "󰪛",
-                    title: (isNum ? "Num Lock " : "Caps Lock ") + (isOn ? "On" : "Off"),
-                    tone: isOn ? "accent" : "warn",
-                    duration: 1400
-                });
-            }
-        }
+        if (kind === "numlock")
+            numLockReader.trigger();
+        else
+            capsLockReader.trigger();
     }
 }

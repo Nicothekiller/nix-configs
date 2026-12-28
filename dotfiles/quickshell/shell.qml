@@ -24,9 +24,12 @@ ShellRoot {
         }
     }
 
-    // Floating notification toasts & top OSD
+    // Floating notification toasts (single output) & top OSD (all monitors)
     NotificationToasts {}
-    OsdPopup {}
+    Variants {
+        model: Quickshell.screens
+        OsdPopup {}
+    }
 
     // Lazy-loaded popups & overlays (zero surfaces / textures / timers while closed)
     LazyLoader { active: ShellState.activePopup === "launcher"; LauncherPopup {} }
@@ -66,14 +69,10 @@ ShellRoot {
 
         function toggleNotifications(): void {
             ShellState.toggle("notifications");
-            if (ShellState.activePopup === "notifications")
-                NotificationService.markRead();
         }
 
         function toggleClipboard(): void {
             ShellState.toggle("clipboard");
-            if (ShellState.activePopup === "clipboard")
-                ClipboardService.refresh();
         }
 
         function togglePower(): void {
@@ -86,8 +85,6 @@ ShellRoot {
 
         function toggleTailscale(): void {
             ShellState.toggle("tailscale");
-            if (ShellState.activePopup === "tailscale")
-                TailscaleService.refresh();
         }
 
         function lock(): void {

@@ -39,11 +39,15 @@
 
   fileSystems."/".options = [ "compress=lzo" ];
 
+  systemd.services.greetd.environment.HYPR_NO_HW_CURSORS = "1";
+  environment.sessionVariables.HYPR_NO_HW_CURSORS = "1";
+
   home-manager.users.nic.home.sessionVariables = {
     HYPR_MONITOR_SCALE = "1.25";
-    # GBM_BACKEND and WLR_NO_HARDWARE_CURSORS without
+    # GBM_BACKEND, HYPR_NO_HW_CURSORS, and WLR_NO_HARDWARE_CURSORS without
     # nvidia-vaapi-driver are intentional: HDMI is wired to the dGPU
     # and Intel handles decode.
+    HYPR_NO_HW_CURSORS = "1";
     WLR_NO_HARDWARE_CURSORS = "1";
     GBM_BACKEND = "nvidia-drm";
     # Intel video decode to match intel-media-driver above.

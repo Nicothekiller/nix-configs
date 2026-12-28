@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
 import Quickshell.Widgets
 
 PanelWindow {
@@ -31,6 +32,26 @@ PanelWindow {
         window: barWindow
         enabled: ShellState.idleInhibited && !ShellState.locked
             && Quickshell.screens.length > 0 && barWindow.screen === Quickshell.screens[0]
+    }
+
+    readonly property var hyprMonitor: {
+        const _ = Hyprland.monitors.values;
+        return barWindow.screen ? Hyprland.monitorFor(barWindow.screen) : null;
+    }
+
+    readonly property var monitorWorkspaces: {
+        const all = SystemState.sortedWorkspaces;
+        const mon = barWindow.hyprMonitor;
+        const screenName = barWindow.screen ? barWindow.screen.name : "";
+        const out = [];
+        for (let i = 0; i < all.length; i++) {
+            const ws = all[i];
+            if (!ws || !ws.monitor)
+                continue;
+            if (mon ? (ws.monitor.id === mon.id) : (ws.monitor.name === screenName))
+                out.push(ws);
+        }
+        return out;
     }
 
     readonly property var pinnedTrayItems: {
@@ -151,19 +172,23 @@ PanelWindow {
                     spacing: 4
 
                     Repeater {
-                        model: SystemState.sortedWorkspaces
+                        model: barWindow.monitorWorkspaces
 
                         delegate: Rectangle {
                             required property var modelData
-                            readonly property bool isFocused: Hyprland.focusedWorkspace
-                                && Hyprland.focusedWorkspace.id === modelData.id
+                            readonly property bool isFocused: modelData.focused
+                            readonly property bool isActive: modelData.active
 
-                            implicitWidth: isFocused ? 26 : 22
+                            implicitWidth: isFocused ? 26 : (isActive ? 24 : 22)
                             implicitHeight: 22
                             radius: Theme.radiusSm
                             color: isFocused
                                 ? Theme.accent
-                                : (wsArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt)
+                                : (isActive
+                                    ? Theme.accentBg
+                                    : (wsArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt))
+                            border.width: !isFocused && isActive ? 1 : 0
+                            border.color: Theme.accent
 
                             Behavior on implicitWidth {
                                 NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
@@ -174,8 +199,10 @@ PanelWindow {
                                 text: modelData.id
                                 font.family: Theme.fontSans
                                 font.pixelSize: 11
-                                font.bold: isFocused
-                                color: isFocused ? Theme.accentText : Theme.textMuted
+                                font.bold: isFocused || isActive
+                                color: isFocused
+                                    ? Theme.accentText
+                                    : (isActive ? Theme.accent : Theme.textMuted)
                             }
 
                             MouseArea {
@@ -191,10 +218,16 @@ PanelWindow {
 
                 WheelHandler {
                     onWheel: event => {
+                        const monName = barWindow.hyprMonitor
+                            ? barWindow.hyprMonitor.name
+                            : (barWindow.screen ? barWindow.screen.name : "");
+                        if (MonitorService.safeName(monName)
+                                && (!Hyprland.focusedMonitor || Hyprland.focusedMonitor.name !== monName))
+                            Hyprland.dispatch('hl.dsp.focus({ monitor = "' + monName + '" })');
                         if (event.angleDelta.y > 0)
-                            Hyprland.dispatch('hl.dsp.focus({ workspace = "e-1" })');
+                            Hyprland.dispatch('hl.dsp.focus({ workspace = "m-1" })');
                         else if (event.angleDelta.y < 0)
-                            Hyprland.dispatch('hl.dsp.focus({ workspace = "e+1" })');
+                            Hyprland.dispatch('hl.dsp.focus({ workspace = "m+1" })');
                     }
                 }
             }
@@ -384,13 +417,10 @@ PanelWindow {
                 active: ShellState.activePopup === "tailscale"
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: mouse => {
-                    if (mouse.button === Qt.RightButton) {
+                    if (mouse.button === Qt.RightButton)
                         TailscaleService.toggle();
-                    } else {
+                    else
                         ShellState.toggle("tailscale");
-                        if (ShellState.activePopup === "tailscale")
-                            TailscaleService.refresh();
-                    }
                 }
 
                 Text {
@@ -412,11 +442,7 @@ PanelWindow {
             // Notifications Button
             BarButton {
                 active: ShellState.activePopup === "notifications"
-                onClicked: {
-                    ShellState.toggle("notifications");
-                    if (ShellState.activePopup === "notifications")
-                        NotificationService.markRead();
-                }
+                onClicked: ShellState.toggle("notifications")
 
                 Row {
                     spacing: 4
@@ -447,13 +473,7 @@ PanelWindow {
             // Wi-Fi / Network Button
             BarButton {
                 active: ShellState.activePopup === "wifi"
-                onClicked: {
-                    ShellState.toggle("wifi");
-                    if (ShellState.activePopup === "wifi") {
-                        NetworkService.refresh();
-                        NetworkService.scanNetworks();
-                    }
-                }
+                onClicked: ShellState.toggle("wifi")
 
                 Text {
                     text: {
@@ -545,9 +565,8 @@ PanelWindow {
                 }
             }
 
-            // Battery & Keep-Awake Button
+            // Battery, Power Profile & Keep-Awake Button
             BarButton {
-                visible: SystemState.hasBattery || ShellState.idleInhibited
                 active: ShellState.activePopup === "battery"
                 onClicked: ShellState.toggle("battery")
 
@@ -560,6 +579,21 @@ PanelWindow {
                         font.family: Theme.fontMono
                         font.pixelSize: 13
                         color: Theme.accent
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        visible: !SystemState.hasBattery || SystemState.powerProfile !== PowerProfile.Balanced
+                        text: SystemState.powerProfileGlyph(SystemState.powerProfile)
+                        font.family: Theme.fontMono
+                        font.pixelSize: 13
+                        color: {
+                            if (SystemState.powerProfile === PowerProfile.Performance)
+                                return Theme.warn;
+                            if (SystemState.powerProfile === PowerProfile.PowerSaver)
+                                return Theme.ok;
+                            return ShellState.activePopup === "battery" ? Theme.accent : Theme.textMuted;
+                        }
                         anchors.verticalCenter: parent.verticalCenter
                     }
 

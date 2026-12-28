@@ -12,11 +12,13 @@ singleton OsdService 1.0 OsdService.qml
 singleton MonitorService 1.0 MonitorService.qml
 WallpaperLayer 1.0 WallpaperLayer.qml
 ShellPopup 1.0 ShellPopup.qml
+SearchModalPopup 1.0 SearchModalPopup.qml
 ActionChip 1.0 ActionChip.qml
 SeekSlider 1.0 SeekSlider.qml
 Bar 1.0 Bar.qml
 LauncherPopup 1.0 LauncherPopup.qml
 WallpaperPopup 1.0 WallpaperPopup.qml
+NotificationCard 1.0 NotificationCard.qml
 NotificationToasts 1.0 NotificationToasts.qml
 OsdPopup 1.0 OsdPopup.qml
 NotificationDrawer 1.0 NotificationDrawer.qml

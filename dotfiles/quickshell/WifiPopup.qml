@@ -7,6 +7,11 @@ ShellPopup {
     cardWidth: 310
     maxCardHeight: 390
 
+    Component.onCompleted: {
+        NetworkService.refresh();
+        NetworkService.scanNetworks();
+    }
+
     ColumnLayout {
         width: parent.width
         spacing: 10
