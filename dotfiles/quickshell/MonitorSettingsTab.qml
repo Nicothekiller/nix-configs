@@ -24,8 +24,31 @@ Flickable {
         spacing: 10
 
         readonly property var d: settingsTab.selectedDraft
+        readonly property string selectedName: d ? d.name : ""
         readonly property bool isMirroring: settingsTab.isMirroring
         readonly property bool canDisable: d ? (!d.enabled || settingsTab.enabledDraftCount > 1) : false
+        readonly property var draftRes: MonitorService.resolveDraftResolution(d)
+        readonly property var presetScales: {
+            if (!d)
+                return [1];
+            const valid = MonitorService.validScalesFor(draftRes.w, draftRes.h, 1.0, 2.5);
+            const preferred = [1, 1.2, 1.25, 1.333333, 1.5, 1.6, 1.666667, 2, 2.5];
+            const picked = valid.filter(s => preferred.some(p => Math.abs(s - p) < 0.0005));
+            const result = picked.length > 0 ? picked : valid;
+            return result.slice(0, 6);
+        }
+        readonly property var scaleCheck: MonitorService.evaluateScaleInput(
+            scaleInput.text,
+            draftRes.w,
+            draftRes.h
+        )
+        readonly property int _rawLogicalW: d ? Math.round(draftRes.w / Math.max(0.5, Number(d.scale) || 1)) : 0
+        readonly property int _rawLogicalH: d ? Math.round(draftRes.h / Math.max(0.5, Number(d.scale) || 1)) : 0
+        readonly property bool _isRotated: d ? ((d.transform % 4) === 1 || (d.transform % 4) === 3) : false
+        readonly property int logicalW: _isRotated ? _rawLogicalH : _rawLogicalW
+        readonly property int logicalH: _isRotated ? _rawLogicalW : _rawLogicalH
+
+        onSelectedNameChanged: scaleInput.focus = false
 
         // Row 1: Enable toggle + Mirror pills
         RowLayout {
@@ -164,55 +187,96 @@ Flickable {
                 Layout.fillWidth: true
                 spacing: 4
 
-                Text {
-                    text: "Scale (" + (inspectorCol.d ? inspectorCol.d.scale : 1) + "×)"
-                    font.family: Theme.fontSans
-                    font.pixelSize: 11
-                    color: Theme.textMuted
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        text: "Scale (" + (inspectorCol.d ? MonitorService.formatScaleLabel(inspectorCol.d.scale) : "1") + "× → " + inspectorCol.logicalW + "×" + inspectorCol.logicalH + ")"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 11
+                        color: Theme.textMuted
+                    }
+
+                    Text {
+                        visible: !inspectorCol.scaleCheck.valid && scaleInput.text.length > 0
+                        text: inspectorCol.scaleCheck.error || "Invalid scale"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 10
+                        color: Theme.danger
+                    }
                 }
 
                 RowLayout {
                     spacing: 5
 
                     Repeater {
-                        model: [1, 1.25, 1.5, 1.75, 2]
+                        model: inspectorCol.presetScales
 
                         delegate: ActionChip {
                             required property real modelData
-                            text: modelData + "×"
+                            text: MonitorService.formatScaleLabel(modelData) + "×"
                             chipHeight: 30
-                            implicitWidth: 42
-                            active: inspectorCol.d && Math.abs(inspectorCol.d.scale - modelData) < 0.01
+                            padX: 16
+                            active: inspectorCol.d && Math.abs(inspectorCol.d.scale - modelData) < 0.001
                             onClicked: {
-                                if (inspectorCol.d)
+                                if (inspectorCol.d) {
                                     settingsTab.updateDraft(inspectorCol.d.name, { scale: modelData });
+                                    scaleInput.focus = false;
+                                }
                             }
                         }
                     }
 
-                    ActionChip {
-                        text: "−"
-                        fontSize: 13
-                        chipHeight: 30
-                        implicitWidth: 28
-                        onClicked: {
-                            if (!inspectorCol.d)
-                                return;
-                            const next = Math.max(0.5, Math.round(((inspectorCol.d.scale || 1) - 0.05) * 100) / 100);
-                            settingsTab.updateDraft(inspectorCol.d.name, { scale: next });
+                    Rectangle {
+                        implicitWidth: 74
+                        implicitHeight: 30
+                        radius: Theme.radiusSm
+                        color: Theme.surfaceAlt
+                        border.width: 1
+                        border.color: !inspectorCol.scaleCheck.valid
+                            ? Theme.danger
+                            : (scaleInput.activeFocus ? Theme.accent : Theme.border)
+
+                        TextInput {
+                            id: scaleInput
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            verticalAlignment: Text.AlignVCenter
+                            font.family: Theme.fontSans
+                            font.pixelSize: 11
+                            color: Theme.text
+                            selectByMouse: true
+                            onAccepted: {
+                                if (inspectorCol.d && inspectorCol.scaleCheck.valid) {
+                                    settingsTab.updateDraft(inspectorCol.d.name, { scale: inspectorCol.scaleCheck.scale });
+                                    focus = false;
+                                }
+                            }
+                        }
+
+                        Binding {
+                            target: scaleInput
+                            property: "text"
+                            value: inspectorCol.d ? MonitorService.formatScale(inspectorCol.d.scale) : "1"
+                            when: !scaleInput.activeFocus
                         }
                     }
 
                     ActionChip {
-                        text: "+"
+                        text: inspectorCol.scaleCheck.valid ? "󰄬" : "󰅖"
+                        mono: true
                         fontSize: 13
                         chipHeight: 30
-                        implicitWidth: 28
+                        implicitWidth: 30
+                        variant: inspectorCol.scaleCheck.valid ? "default" : "danger"
+                        enabled: inspectorCol.scaleCheck.valid && inspectorCol.d !== null
                         onClicked: {
-                            if (!inspectorCol.d)
-                                return;
-                            const next = Math.min(3.0, Math.round(((inspectorCol.d.scale || 1) + 0.05) * 100) / 100);
-                            settingsTab.updateDraft(inspectorCol.d.name, { scale: next });
+                            if (inspectorCol.d && inspectorCol.scaleCheck.valid) {
+                                settingsTab.updateDraft(inspectorCol.d.name, { scale: inspectorCol.scaleCheck.scale });
+                                scaleInput.focus = false;
+                            }
                         }
                     }
                 }
@@ -263,8 +327,12 @@ Flickable {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (inspectorCol.d)
-                                settingsTab.updateDraft(inspectorCol.d.name, { mode: modelData });
+                            if (inspectorCol.d) {
+                                const nextDraft = Object.assign({}, inspectorCol.d, { mode: modelData });
+                                const nextRes = MonitorService.resolveDraftResolution(nextDraft);
+                                const snappedScale = MonitorService.snapToValidScale(inspectorCol.d.scale, nextRes.w, nextRes.h, 0.5, 3.0);
+                                settingsTab.updateDraft(inspectorCol.d.name, { mode: modelData, scale: snappedScale });
+                            }
                             settingsTab.closeModeDropdown();
                         }
                     }
@@ -314,10 +382,11 @@ Flickable {
             }
 
             ColumnLayout {
+                visible: !!(inspectorCol.d && inspectorCol.d.vrrCapable)
                 spacing: 4
 
                 Text {
-                    text: "Adaptive Sync (VRR)" + (inspectorCol.d && inspectorCol.d.vrrCapable ? "" : " • N/A")
+                    text: "Adaptive Sync (VRR)"
                     font.family: Theme.fontSans
                     font.pixelSize: 11
                     color: Theme.textMuted

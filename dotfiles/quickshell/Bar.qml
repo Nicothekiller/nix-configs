@@ -35,8 +35,15 @@ PanelWindow {
     }
 
     readonly property var hyprMonitor: {
-        const _ = Hyprland.monitors.values;
-        return barWindow.screen ? Hyprland.monitorFor(barWindow.screen) : null;
+        const name = barWindow.screen ? barWindow.screen.name : "";
+        if (!name)
+            return null;
+        const mons = Hyprland.monitors.values;
+        for (let i = 0; i < mons.length; i++) {
+            if (mons[i] && mons[i].name === name)
+                return mons[i];
+        }
+        return null;
     }
 
     readonly property var monitorWorkspaces: {

@@ -12,6 +12,11 @@ Item {
     property real dragWsX: 0
     property real dragWsY: 0
 
+    onVisibleChanged: {
+        if (!visible)
+            clearWsDrag();
+    }
+
     function clearWsDrag() {
         dragWsId = -1;
         dragWsName = "";
@@ -122,6 +127,7 @@ Item {
                                     id: wsDragArea
                                     anchors.fill: parent
                                     hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton
                                     cursorShape: isBeingDragged
                                         ? Qt.ClosedHandCursor
                                         : (wsColCard.otherMonitors.length > 0 ? Qt.OpenHandCursor : Qt.ArrowCursor)
@@ -130,7 +136,7 @@ Item {
                                     property bool started: false
 
                                     onPressed: mouse => {
-                                        if (wsColCard.otherMonitors.length === 0)
+                                        if (mouse.button !== Qt.LeftButton || wsColCard.otherMonitors.length === 0)
                                             return;
                                         pressX = mouse.x;
                                         pressY = mouse.y;
@@ -138,7 +144,7 @@ Item {
                                     }
 
                                     onPositionChanged: mouse => {
-                                        if (wsColCard.otherMonitors.length === 0)
+                                        if (!pressed || !(mouse.buttons & Qt.LeftButton) || wsColCard.otherMonitors.length === 0)
                                             return;
                                         if (!started) {
                                             if (Math.abs(mouse.x - pressX) + Math.abs(mouse.y - pressY) < 5)

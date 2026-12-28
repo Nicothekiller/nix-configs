@@ -258,7 +258,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     visible: monTile.height >= 66
-                    text: sz.w + "×" + sz.h + " • " + modelData.scale + "×"
+                    text: sz.w + "×" + sz.h + " • " + MonitorService.formatScaleLabel(modelData.scale) + "×"
                     font.family: Theme.fontSans
                     font.pixelSize: 9
                     color: Theme.textMuted

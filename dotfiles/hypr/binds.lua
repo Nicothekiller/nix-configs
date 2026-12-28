@@ -185,9 +185,10 @@ hl.bind("SUPER + SHIFT + minus", hl.dsp.window.resize({ x = 0, y = -100, relativ
 hl.bind("SUPER + SHIFT + equal", hl.dsp.window.resize({ x = 0, y = 100, relative = true }), { repeating = true })
 
 -- === System Controls (Hyprland native) ===
-local screenshotCmd = "sh -c 'mkdir -p \"$HOME/Pictures/Screenshots\" && geom=$(slurp) && [ -n \"$geom\" ] && grim -g \"$geom\" - | satty --filename - --output-filename \"$HOME/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png\" --copy-command wl-copy'"
-hl.bind("Print", hl.dsp.exec_cmd(screenshotCmd), { description = "Region screenshot" })
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(screenshotCmd), { description = "Region screenshot" })
+local screenshotClipboardCmd = "sh -c 'geom=$(slurp) && [ -n \"$geom\" ] && grim -g \"$geom\" - | wl-copy -t image/png'"
+local screenshotSattyCmd = "sh -c 'mkdir -p \"$HOME/Pictures/Screenshots\" && geom=$(slurp) && [ -n \"$geom\" ] && grim -g \"$geom\" - | satty --filename - --output-filename \"$HOME/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png\" --copy-command wl-copy'"
+hl.bind("Print", hl.dsp.exec_cmd(screenshotClipboardCmd), { description = "Region screenshot to clipboard" })
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(screenshotSattyCmd), { description = "Region screenshot (Satty)" })
 
 hl.bind("SUPER + SHIFT + P", hl.dsp.dpms({ action = "toggle" }))
 hl.bind("XF86Calculator", hl.dsp.exec_cmd("kcalc"))

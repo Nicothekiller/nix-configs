@@ -30,7 +30,9 @@ ClippingRectangle {
         : (entry ? entry.body : "")
     readonly property string timestamp: entry ? entry.timestamp : ""
     readonly property string imageUrl: NotificationService.resolveImage(
-        notif ? notif.image : (entry ? entry.image : "")
+        (entry && entry.cachedImage && entry.cachedImage.length > 0)
+            ? entry.cachedImage
+            : (notif ? notif.image : (entry ? entry.image : ""))
     )
     readonly property string iconUrl: NotificationService.resolveIcon(
         notif ? notif.appIcon : (entry ? entry.appIcon : ""),

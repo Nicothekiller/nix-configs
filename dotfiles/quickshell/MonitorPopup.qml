@@ -52,18 +52,10 @@ ShellPopup {
     }
 
     function logicalSize(d) {
-        let w = (d && d.width > 0) ? d.width : 1920;
-        let h = (d && d.height > 0) ? d.height : 1080;
-        if (d && typeof d.mode === "string") {
-            const m = /^(\d+)x(\d+)/.exec(d.mode);
-            if (m) {
-                w = parseInt(m[1], 10);
-                h = parseInt(m[2], 10);
-            }
-        }
+        const res = MonitorService.resolveDraftResolution(d);
         const s = Math.max(0.5, Number(d ? d.scale : 1) || 1);
-        let lw = Math.round(w / s);
-        let lh = Math.round(h / s);
+        let lw = Math.round(res.w / s);
+        let lh = Math.round(res.h / s);
         const tf = (d && d.transform) ? (d.transform % 4) : 0;
         if (tf === 1 || tf === 3) {
             const tmp = lw;

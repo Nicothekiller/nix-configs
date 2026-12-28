@@ -55,9 +55,108 @@ Scope {
         return "preferred";
     }
 
+    function resolveDraftResolution(d) {
+        let w = (d && d.width > 0) ? d.width : 1920;
+        let h = (d && d.height > 0) ? d.height : 1080;
+        if (d && typeof d.mode === "string") {
+            const m = /^(\d+)x(\d+)/.exec(d.mode);
+            if (m) {
+                w = parseInt(m[1], 10);
+                h = parseInt(m[2], 10);
+            }
+        }
+        return { w: Math.round(w), h: Math.round(h) };
+    }
+
+    function _gcd(a, b) {
+        let x = Math.abs(Math.round(a));
+        let y = Math.abs(Math.round(b));
+        while (y !== 0) {
+            const t = x % y;
+            x = y;
+            y = t;
+        }
+        return x;
+    }
+
+    function validScalesFor(width, height, minScale, maxScale) {
+        const w = Math.round(Number(width) || 0);
+        const h = Math.round(Number(height) || 0);
+        if (w <= 0 || h <= 0)
+            return [1];
+        const minS = (minScale !== undefined && minScale !== null) ? Number(minScale) : 0.5;
+        const maxS = (maxScale !== undefined && maxScale !== null) ? Number(maxScale) : 3.0;
+        const minK = Math.max(1, Math.ceil(minS * 120 - 1e-6));
+        const maxK = Math.floor(maxS * 120 + 1e-6);
+        const target = 120 * _gcd(w, h);
+        const out = [];
+        for (let k = minK; k <= maxK; k++) {
+            if (target % k === 0)
+                out.push(Math.round((k / 120) * 1000000) / 1000000);
+        }
+        return out.length > 0 ? out : [1];
+    }
+
+    function snapToValidScale(scale, width, height, minScale, maxScale) {
+        const candidates = validScalesFor(width, height, minScale, maxScale);
+        const s = Number(scale) || 1;
+        let best = candidates[0];
+        let bestDiff = Math.abs(s - best);
+        for (let i = 1; i < candidates.length; i++) {
+            const diff = Math.abs(s - candidates[i]);
+            if (diff < bestDiff) {
+                best = candidates[i];
+                bestDiff = diff;
+            }
+        }
+        return best;
+    }
+
+    function evaluateScaleInput(raw, width, height) {
+        const w = Math.round(Number(width) || 0);
+        const h = Math.round(Number(height) || 0);
+        const text = String(raw || "").trim().replace(/[×x]$/i, "");
+        if (!/^\d+(?:\.\d+)?$/.test(text))
+            return { valid: false, error: "Enter a number" };
+        const n = Number(text);
+        if (!isFinite(n) || n < 0.5 || n > 3.0)
+            return { valid: false, error: "Range: 0.5–3.0" };
+        const k = Math.round(n * 120);
+        if (k < 60 || k > 360)
+            return { valid: false, error: "Range: 0.5–3.0" };
+        const snapped = Math.round((k / 120) * 1000000) / 1000000;
+        if (Math.abs(n - snapped) > 0.0035) {
+            if (w > 0 && h > 0) {
+                const nearest = snapToValidScale(n, w, h, 0.5, 3.0);
+                return { valid: false, error: "Try " + formatScale(nearest) + "×", nearest: nearest };
+            }
+            return { valid: false, error: "Invalid scale" };
+        }
+        if (w <= 0 || h <= 0)
+            return { valid: true, scale: snapped, lw: 0, lh: 0 };
+        if ((120 * w) % k !== 0 || (120 * h) % k !== 0) {
+            const nearest = snapToValidScale(n, w, h, 0.5, 3.0);
+            return { valid: false, error: "Try " + formatScale(nearest) + "×", nearest: nearest };
+        }
+        return {
+            valid: true,
+            scale: snapped,
+            lw: (120 * w) / k,
+            lh: (120 * h) / k
+        };
+    }
+
     function formatScale(s) {
-        const n = Math.round((Number(s) || 1) * 100) / 100;
-        return String(Math.max(0.5, Math.min(3.0, n)));
+        const n = Math.max(0.5, Math.min(3.0, Number(s) || 1));
+        return String(Math.round(n * 1000000) / 1000000);
+    }
+
+    function formatScaleLabel(s) {
+        const n = Number(s) || 1;
+        // Preserve exact 3-decimal scales (e.g. 1.875, 1.125) instead of rounding to 2 decimals.
+        if (Math.abs(n * 1000 - Math.round(n * 1000)) < 0.01)
+            return String(Math.round(n * 1000) / 1000);
+        return String(Math.round(n * 100) / 100);
     }
 
     function buildRuleFromState(mon) {
@@ -136,11 +235,13 @@ Scope {
                 continue;
             }
             const mode = (typeof d.mode === "string" && /^[A-Za-z0-9x@.]+$/.test(d.mode)) ? d.mode : "preferred";
+            const res = resolveDraftResolution(d);
+            const scaleVal = snapToValidScale(d.scale, res.w, res.h, 0.5, 3.0);
             const nx = Math.round((d.x || 0) - minX);
             const ny = Math.round((d.y || 0) - minY);
-            const scale = formatScale(d.scale);
+            const scale = formatScale(scaleVal);
             const transform = Math.max(0, Math.min(7, Math.round(d.transform || 0)));
-            const vrr = Math.max(0, Math.min(2, Math.round(d.vrr || 0)));
+            const vrr = d.vrrCapable ? Math.max(0, Math.min(2, Math.round(d.vrr || 0))) : 0;
             plain.push(
                 'hl.monitor({ output = "' + d.name
                 + '", mode = "' + mode

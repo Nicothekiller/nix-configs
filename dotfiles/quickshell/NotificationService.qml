@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 
 Scope {
@@ -19,6 +20,12 @@ Scope {
     property var _entries: ({})
     property var _expireTimers: ({})
     property var _disposers: ({})
+
+    readonly property string imageCacheDir: {
+        const run = Quickshell.env("XDG_RUNTIME_DIR");
+        const base = (run && run.length > 0) ? run : "/tmp";
+        return base + "/quickshell-notif-images";
+    }
 
     ListModel {
         id: historyListModel
@@ -39,6 +46,7 @@ Scope {
             property int urgency: NotificationUrgency.Normal
             property string appIcon: ""
             property string image: ""
+            property string cachedImage: ""
             property string desktopEntry: ""
             property bool isTransient: false
             property var hints: ({})
@@ -52,6 +60,23 @@ Scope {
         Timer {
             repeat: false
             running: false
+        }
+    }
+
+    Component {
+        id: cacheCopyProcComponent
+        Process {
+            property int targetNotifId: -1
+            property string destPath: ""
+            onExited: code => {
+                const entry = root._entries[targetNotifId];
+                if (code === 0 && entry) {
+                    entry.cachedImage = "file://" + destPath;
+                } else if (code === 0 && destPath.length > 0) {
+                    Quickshell.execDetached(["rm", "-f", "--", destPath]);
+                }
+                destroy();
+            }
         }
     }
 
@@ -110,6 +135,12 @@ Scope {
         const entry = _entries[notifId];
         if (!entry)
             return;
+        if (entry.cachedImage && entry.cachedImage.length > 0) {
+            const cachedPath = extractLocalPath(entry.cachedImage);
+            if (cachedPath.length > 0)
+                Quickshell.execDetached(["rm", "-f", "--", cachedPath]);
+            entry.cachedImage = "";
+        }
         delete _entries[notifId];
         Qt.callLater(() => entry.destroy());
     }
@@ -120,9 +151,68 @@ Scope {
         return entry.notification ? entry.notification.urgency : entry.urgency;
     }
 
+    function extractLocalPath(img) {
+        if (!img || typeof img !== "string")
+            return "";
+        let s = img;
+        if (s.startsWith("image://icon//")) {
+            s = s.substring("image://icon/".length);
+        } else if (s.startsWith("file://")) {
+            s = s.substring("file://".length);
+            const q = s.search(/[?#]/);
+            if (q !== -1)
+                s = s.substring(0, q);
+            try {
+                s = decodeURIComponent(s);
+            } catch (e) {}
+        }
+        const q = s.search(/[?#]/);
+        if (q !== -1)
+            s = s.substring(0, q);
+        if (!s.startsWith("/"))
+            return "";
+        return s;
+    }
+
+    function _isEphemeralImagePath(path) {
+        if (!path || path.indexOf("/../") !== -1 || path.endsWith("/.."))
+            return false;
+        if (path.startsWith(imageCacheDir + "/"))
+            return false;
+        if (path.startsWith("/tmp/"))
+            return true;
+        const tmpdir = Quickshell.env("TMPDIR");
+        if (tmpdir && tmpdir.length > 1) {
+            const prefix = tmpdir.endsWith("/") ? tmpdir : (tmpdir + "/");
+            if (path.startsWith(prefix))
+                return true;
+        }
+        return false;
+    }
+
+    function _cacheTempImageIfNeeded(entry, rawImage) {
+        if (!entry || entry.isTransient)
+            return;
+        const srcPath = extractLocalPath(rawImage);
+        if (!_isEphemeralImagePath(srcPath))
+            return;
+        const dstPath = imageCacheDir + "/" + entry.notifId + ".png";
+        const proc = cacheCopyProcComponent.createObject(root, {
+            targetNotifId: entry.notifId,
+            destPath: dstPath,
+            command: ["sh", "-c", '[ -f "$1" ] && mkdir -p "$2" && cp -- "$1" "$3"', "_", srcPath, root.imageCacheDir, dstPath]
+        });
+        if (proc)
+            proc.running = true;
+    }
+
     function resolveImage(img) {
         if (!img || img.length === 0)
             return "";
+        if (img.startsWith("image://icon//")) {
+            const local = extractLocalPath(img);
+            return local.length > 0 ? ("file://" + local) : "";
+        }
         if (img.startsWith("file://") || img.startsWith("image://"))
             return img;
         if (img.startsWith("/"))
@@ -261,6 +351,7 @@ Scope {
             return;
 
         _entries[entry.notifId] = entry;
+        _cacheTempImageIfNeeded(entry, notification.image);
 
         if (!notification.transient) {
             const shouldMarkUnread = !isCarriedOver && ShellState.activePopup !== "notifications";
@@ -550,10 +641,17 @@ Scope {
         const keys = Object.keys(_entries);
         const toDismiss = [];
         const toDestroy = [];
+        const toRemoveFiles = [];
         for (let i = 0; i < keys.length; i++) {
             const entry = _entries[keys[i]];
             if (!entry)
                 continue;
+            if (entry.cachedImage && entry.cachedImage.length > 0) {
+                const cachedPath = extractLocalPath(entry.cachedImage);
+                if (cachedPath.length > 0)
+                    toRemoveFiles.push(cachedPath);
+                entry.cachedImage = "";
+            }
             if (entry.notification)
                 toDismiss.push(entry.notification);
             toDestroy.push(entry);
@@ -566,6 +664,9 @@ Scope {
 
         for (let i = 0; i < toDismiss.length; i++) {
             toDismiss[i].dismiss();
+        }
+        if (toRemoveFiles.length > 0) {
+            Quickshell.execDetached(["rm", "-f", "--"].concat(toRemoveFiles));
         }
         Qt.callLater(() => {
             for (let i = 0; i < toDestroy.length; i++) {
