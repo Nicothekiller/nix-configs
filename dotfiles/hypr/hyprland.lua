@@ -6,8 +6,7 @@ hl.on("hyprland.start", function()
 	)
 end)
 
-hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
-hl.env("QT_QPA_PLATFORMTHEME_QT6", "qt6ct")
+hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("XCURSOR_THEME", "breeze_cursors")
 hl.env("XDG_MENU_PREFIX", "")
 

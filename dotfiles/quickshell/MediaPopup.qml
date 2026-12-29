@@ -7,7 +7,7 @@ ShellPopup {
 
     popupId: "media"
     placement: "top-center"
-    cardWidth: 360
+    cardWidth: 340
     cardPadding: 14
 
     property real displayPosition: 0
@@ -93,14 +93,15 @@ ShellPopup {
             }
         }
 
-        RowLayout {
+        ColumnLayout {
             visible: root.activePlayer !== null
             Layout.fillWidth: true
             spacing: 12
 
             Rectangle {
-                implicitWidth: 88
-                implicitHeight: 88
+                id: artBox
+                Layout.fillWidth: true
+                Layout.preferredHeight: width
                 radius: Theme.radiusMd
                 color: Theme.surfaceAlt
                 border.width: 1
@@ -122,20 +123,19 @@ ShellPopup {
                     visible: !artImg.visible
                     text: "󰎈"
                     font.family: Theme.fontMono
-                    font.pixelSize: 28
+                    font.pixelSize: 56
                     color: Theme.textDim
                 }
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
                 spacing: 4
 
                 Rectangle {
                     visible: root.activePlayer && root.activePlayer.identity
-                    implicitWidth: idLabel.implicitWidth + 10
-                    implicitHeight: 18
+                    implicitWidth: idLabel.implicitWidth + 12
+                    implicitHeight: 20
                     radius: 4
                     color: Theme.surfaceAlt
                     border.width: 1
@@ -146,7 +146,7 @@ ShellPopup {
                         anchors.centerIn: parent
                         text: root.activePlayer ? (root.activePlayer.identity || "") : ""
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                         color: Theme.accent
                     }
                 }
@@ -160,7 +160,7 @@ ShellPopup {
                     maximumLineCount: 2
                     wrapMode: Text.Wrap
                     font.family: Theme.fontSans
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     font.bold: true
                     color: Theme.text
                 }
@@ -171,7 +171,7 @@ ShellPopup {
                     text: root.activePlayer ? (root.activePlayer.trackArtist || "") : ""
                     elide: Text.ElideRight
                     font.family: Theme.fontSans
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     color: Theme.textMuted
                 }
 
@@ -181,7 +181,7 @@ ShellPopup {
                     text: root.activePlayer ? (root.activePlayer.trackAlbum || "") : ""
                     elide: Text.ElideRight
                     font.family: Theme.fontSans
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     color: Theme.textDim
                 }
             }
@@ -196,9 +196,9 @@ ShellPopup {
 
             SeekSlider {
                 Layout.fillWidth: true
-                implicitHeight: 16
+                implicitHeight: 18
                 trackHeight: 5
-                thumbSize: 11
+                thumbSize: 12
                 value: root.activePlayer && root.activePlayer.length > 0
                     ? (root.displayPosition / root.activePlayer.length)
                     : 0
@@ -218,7 +218,7 @@ ShellPopup {
                 Text {
                     text: root.formatTime(root.displayPosition)
                     font.family: Theme.fontSans
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     color: Theme.textDim
                 }
 
@@ -227,7 +227,7 @@ ShellPopup {
                 Text {
                     text: root.activePlayer ? root.formatTime(root.activePlayer.length) : "0:00"
                     font.family: Theme.fontSans
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     color: Theme.textDim
                 }
             }
@@ -236,12 +236,12 @@ ShellPopup {
         RowLayout {
             visible: root.activePlayer !== null
             Layout.alignment: Qt.AlignHCenter
-            spacing: 14
+            spacing: 16
 
             Rectangle {
-                implicitWidth: 34
-                implicitHeight: 34
-                radius: 17
+                implicitWidth: 38
+                implicitHeight: 38
+                radius: 19
                 color: prevBtnArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
                 opacity: root.activePlayer && root.activePlayer.canGoPrevious ? 1.0 : 0.4
 
@@ -249,7 +249,7 @@ ShellPopup {
                     anchors.centerIn: parent
                     text: "󰒮"
                     font.family: Theme.fontMono
-                    font.pixelSize: 16
+                    font.pixelSize: 17
                     color: Theme.text
                 }
 
@@ -264,16 +264,16 @@ ShellPopup {
             }
 
             Rectangle {
-                implicitWidth: 42
-                implicitHeight: 42
-                radius: 21
+                implicitWidth: 48
+                implicitHeight: 48
+                radius: 24
                 color: playBtnArea.containsMouse ? Theme.text : Theme.accent
 
                 Text {
                     anchors.centerIn: parent
                     text: root.activePlayer && root.activePlayer.isPlaying ? "󰏤" : "󰐊"
                     font.family: Theme.fontMono
-                    font.pixelSize: 18
+                    font.pixelSize: 20
                     color: Theme.accentText
                 }
 
@@ -288,9 +288,9 @@ ShellPopup {
             }
 
             Rectangle {
-                implicitWidth: 34
-                implicitHeight: 34
-                radius: 17
+                implicitWidth: 38
+                implicitHeight: 38
+                radius: 19
                 color: nextBtnArea.containsMouse ? Theme.surfaceHover : Theme.surfaceAlt
                 opacity: root.activePlayer && root.activePlayer.canGoNext ? 1.0 : 0.4
 
@@ -298,7 +298,7 @@ ShellPopup {
                     anchors.centerIn: parent
                     text: "󰒭"
                     font.family: Theme.fontMono
-                    font.pixelSize: 16
+                    font.pixelSize: 17
                     color: Theme.text
                 }
 

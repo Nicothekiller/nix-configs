@@ -185,8 +185,8 @@ hl.bind("SUPER + SHIFT + minus", hl.dsp.window.resize({ x = 0, y = -100, relativ
 hl.bind("SUPER + SHIFT + equal", hl.dsp.window.resize({ x = 0, y = 100, relative = true }), { repeating = true })
 
 -- === System Controls (Hyprland native) ===
-local screenshotClipboardCmd = "sh -c 'geom=$(slurp) && [ -n \"$geom\" ] && grim -g \"$geom\" - | wl-copy -t image/png'"
-local screenshotSattyCmd = "sh -c 'mkdir -p \"$HOME/Pictures/Screenshots\" && geom=$(slurp) && [ -n \"$geom\" ] && grim -g \"$geom\" - | satty --filename - --output-filename \"$HOME/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png\" --copy-command wl-copy'"
+local screenshotClipboardCmd = "grimblast --freeze copy area"
+local screenshotSattyCmd = "sh -c 'mkdir -p \"$HOME/Pictures/Screenshots\" && tmp=$(mktemp --suffix=.png) && trap \"rm -f \\\"$tmp\\\"\" EXIT && grimblast --freeze save area \"$tmp\" && satty --filename \"$tmp\" --output-filename \"$HOME/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png\" --copy-command wl-copy'"
 hl.bind("Print", hl.dsp.exec_cmd(screenshotClipboardCmd), { description = "Region screenshot to clipboard" })
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(screenshotSattyCmd), { description = "Region screenshot (Satty)" })
 

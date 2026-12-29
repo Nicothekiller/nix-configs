@@ -30,15 +30,14 @@
 
       [Notification Messages]
       warnAboutRisksBeforeActingAsAdmin=false
-
-      [UiSettings]
-      ColorScheme=Matugen
     '';
 
     qt.kde.settings = {
       "kdeglobals".General.TerminalApplication = "kitty";
       "kdeglobals".General.TerminalService = null;
-      "kdeglobals".UiSettings.ColorScheme = "Matugen";
+      "kdeglobals".General.font = "Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1";
+      "kdeglobals".General.fixed = "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1";
+      "kdeglobals".UiSettings.ColorScheme = null;
       "kdeglobals".Icons.Theme = "breeze-dark";
       "kcminputrc".Mouse.cursorTheme = "breeze_cursors";
       "kcminputrc".Mouse.cursorSize = 24;
